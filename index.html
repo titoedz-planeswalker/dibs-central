@@ -388,6 +388,49 @@
       presenceCount: 1
     };
 
+    let pendingConfirm = null;
+    let searchTimer = null;
+
+    const MTGAPI = {
+      async searchCards(filters = {}) {
+        const parts = [];
+        if (filters.name && filters.name.trim()) parts.push(filters.name.trim());
+        if (filters.type && filters.type.trim()) parts.push(`t:${filters.type.trim()}`);
+        if (filters.rarity && filters.rarity.trim()) parts.push(`r:${filters.rarity.trim()}`);
+        if (filters.set && filters.set.trim()) parts.push(`e:${filters.set.trim()}`);
+        if (filters.cmc !== '' && filters.cmc !== null && filters.cmc !== undefined) parts.push(`cmc=${filters.cmc}`);
+        if (filters.oracle && filters.oracle.trim()) parts.push(`o:"${filters.oracle.trim()}"`);
+        const q = parts.length ? parts.join(' ') : 'rarity:mythic';
+        try {
+          const res = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(q)}&unique=cards&order=name`);
+          if (res.status === 404) return { source: 'Scryfall API', cards: [] };
+          if (!res.ok) throw new Error('Scryfall error');
+          const data = await res.json();
+          return {
+            source: 'Scryfall API',
+            cards: (data.data || []).slice(0, 48).map(c => {
+              const f = c.card_faces?.[0] || {};
+              return {
+                name: c.name || 'Unknown', type: c.type_line || f.type_line || '',
+                rarity: (c.rarity || 'common').toLowerCase(), set: (c.set || '').toLowerCase(),
+                cmc: c.cmc ?? 0, oracleText: c.oracle_text || f.oracle_text || '',
+                image: c.image_uris?.normal || f.image_uris?.normal || ''
+              };
+            })
+          };
+        } catch {
+          return { source: 'Offline', cards: [] };
+        }
+      },
+      async checkHealth() {
+        const t0 = performance.now();
+        try {
+          const res = await fetch('https://api.scryfall.com/cards/named?exact=Sol+Ring');
+          return { ok: res.ok, ms: Math.round(performance.now() - t0) };
+        } catch { return { ok: false, ms: 0 }; }
+      }
+    };
+
     const escapeHtml = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     const formatPhp = (n) => '₱' + Number(n || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     function toast(msg) {
@@ -402,18 +445,150 @@
     function pubDoc(name, id) { return doc(state.db, 'artifacts', appId, 'public', 'data', name, id); }
     function setSyncPill(live, text) { document.getElementById('syncPill').className = `sync-pill ${live ? 'live' : 'local'}`; document.getElementById('syncLabel').textContent = text; }
 
-    async function initCloud() {
-      let firebaseConfig = (MANUAL_FIREBASE_CONFIG.apiKey && MANUAL_FIREBASE_CONFIG.projectId) ? MANUAL_FIREBASE_CONFIG : null;
-      if (!firebaseConfig && typeof __firebase_config !== 'undefined' && __firebase_config) {
-        try { firebaseConfig = JSON.parse(__firebase_config); } catch { firebaseConfig = null; }
+    function refreshHeaderAuth() {
+      const s = getSession();
+      const staff = isStaff();
+      document.getElementById('navSearchBtn').style.display = staff ? 'inline-flex' : 'none';
+      document.getElementById('viewerPill').style.display = staff ? 'inline-flex' : 'none';
+      document.getElementById('viewerCountValue').textContent = state.presenceCount.toLocaleString();
+      const slot = document.getElementById('headerAuthSlot');
+      if (s) {
+        slot.innerHTML = `<button class="btn btn-gold btn-sm" id="hdrAdminBtn" type="button">Admin Panel</button> <button class="btn btn-secondary btn-sm" id="hdrLogoutBtn" type="button">Logout (${escapeHtml(s.username)})</button>`;
+        document.getElementById('hdrAdminBtn').onclick = () => switchPage('admin');
+        document.getElementById('hdrLogoutBtn').onclick = () => { setSession(null); refreshHeaderAuth(); refreshChat(); switchPage('marketplace'); toast('Logged out.'); };
+      } else {
+        slot.innerHTML = `<button class="btn btn-secondary btn-sm" id="hdrLoginBtn" type="button">Staff Login</button>`;
+        document.getElementById('hdrLoginBtn').onclick = () => switchPage('admin');
       }
+    }
+
+    function switchPage(page) {
+      document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-link').forEach(b => b.classList.remove('active'));
+      document.getElementById(`page-${page}`).classList.add('active');
+      const nav = document.querySelector(`.nav-link[data-page="${page}"]`);
+      if (nav) nav.classList.add('active');
+      if (page === 'admin') syncAdmin();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function syncAdmin() {
+      const staff = isStaff();
+      loginView.style.display = staff ? 'none' : 'block';
+      dashboardView.style.display = staff ? 'block' : 'none';
+      if (!staff) return;
+      const s = getSession();
+      welcomeRoleText.textContent = `Signed in as ${s.displayName || s.username} (${s.role})`;
+      usersTabBtn.style.display = isAdmin() ? 'inline-flex' : 'none';
+      renderAdminAll();
+    }
+
+    function bindHover(el, url, size = 'large') {
+      if (!url) return;
+      el.addEventListener('mouseenter', (e) => {
+        hoverCardPreviewImg.src = url;
+        hoverCardPreview.className = `hover-card-preview ${size}`;
+        hoverCardPreview.style.display = 'block';
+        hoverCardPreview.style.left = Math.min(window.innerWidth - 280, e.clientX + 16) + 'px';
+        hoverCardPreview.style.top = Math.max(12, e.clientY - 140) + 'px';
+      });
+      el.addEventListener('mouseleave', () => { hoverCardPreview.style.display = 'none'; });
+    }
+
+    function renderMarketplace() {
+      const avail = state.cards.filter(c => c.status === 'Available').length;
+      const resv = state.cards.filter(c => c.status === 'Reserved').length;
+      const sold = state.cards.filter(c => c.status === 'Sold').length;
+      heroStats.innerHTML = `<div class="stat-chip"><div class="num">${state.cards.length}</div><div class="lbl">Total</div></div><div class="stat-chip"><div class="num" style="color:var(--status-available);">${avail}</div><div class="lbl">Available</div></div><div class="stat-chip"><div class="num" style="color:var(--status-reserved);">${resv}</div><div class="lbl">Reserved</div></div><div class="stat-chip"><div class="num" style="color:var(--status-sold);">${sold}</div><div class="lbl">Sold</div></div>`;
+      const f = {
+        name: mName.value.trim().toLowerCase(), type: mType.value.trim().toLowerCase(),
+        rarity: mRarity.value.trim().toLowerCase(), set: mSet.value.trim().toLowerCase(),
+        cmc: mCmc.value.trim(), oracle: mOracle.value.trim().toLowerCase(), status: mStatus.value.trim()
+      };
+      const filtered = state.cards.filter(c => {
+        if (f.name && !(c.name || '').toLowerCase().includes(f.name)) return false;
+        if (f.type && !(c.type || '').toLowerCase().includes(f.type)) return false;
+        if (f.rarity && (c.rarity || '').toLowerCase() !== f.rarity) return false;
+        if (f.set && !(c.set || '').toLowerCase().includes(f.set)) return false;
+        if (f.cmc !== '' && Number(c.cmc) !== Number(f.cmc)) return false;
+        if (f.oracle && !(c.oracleText || '').toLowerCase().includes(f.oracle)) return false;
+        if (f.status && c.status !== f.status) return false;
+        return true;
+      });
+      marketResultCount.textContent = `Showing ${filtered.length} of ${state.cards.length} cards`;
+      if (!filtered.length) { marketGrid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">No cards match your filters.</div>'; return; }
+      marketGrid.innerHTML = filtered.map(c => `<article class="mtg-card" data-img="${escapeHtml(c.image)}"><div class="card-img-wrap"><img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.name)}" loading="lazy" onerror="this.src='https://placehold.co/315x440/161b26/d4af37?text=MTG'" /><span class="status-badge status-${c.status}">${escapeHtml(c.status)}</span></div><div class="card-body"><div class="card-title">${escapeHtml(c.name)}</div><div class="card-meta"><span>${escapeHtml((c.set||'').toUpperCase())} &bull; ${escapeHtml(c.condition||'NM')}</span><span class="rarity-tag rarity-${(c.rarity||'common').toLowerCase()}">${escapeHtml(c.rarity||'common')}</span></div><div class="card-price-row"><span class="price-php">${formatPhp(c.pricePhp)}</span><span class="qty-text">Qty: ${c.quantity}</span></div><div class="card-actions"><button class="btn btn-gold btn-sm" type="button" data-dibs="${c.id}" ${c.status !== 'Available' ? 'disabled' : ''}>${c.status === 'Available' ? 'Dibs' : c.status}</button></div></div></article>`).join('');
+      marketGrid.querySelectorAll('.mtg-card').forEach(el => bindHover(el, el.dataset.img, 'large'));
+      marketGrid.querySelectorAll('[data-dibs]').forEach(b => b.onclick = () => {
+        const c = state.cards.find(x => x.id === b.dataset.dibs); if (!c) return;
+        dibsCardId.value = c.id; dibsQty.max = c.quantity || 1;
+        dibsCardPreview.innerHTML = `<strong>${escapeHtml(c.name)}</strong> (${escapeHtml((c.set||'').toUpperCase())}) — <span style="color:var(--gold);font-weight:700;">${formatPhp(c.pricePhp)}</span>`;
+        dibsModal.classList.add('open');
+      });
+    }
+
+    function renderAdminAll() {
+      if (!isStaff()) return;
+      const totalListed = state.cards.reduce((s, c) => s + (Number(c.pricePhp)||0)*(Number(c.quantity)||1), 0);
+      const totalRes = state.cards.filter(c => c.status === 'Reserved').reduce((s, c) => s + (Number(c.pricePhp)||0)*(Number(c.quantity)||1), 0);
+      const totalSold = state.cards.filter(c => c.status === 'Sold').reduce((s, c) => s + (Number(c.pricePhp)||0)*(Number(c.quantity)||1), 0);
+      adminQuickStats.innerHTML = `<div class="stat-chip"><div class="num">${formatPhp(totalListed)}</div><div class="lbl">Listed</div></div><div class="stat-chip"><div class="num" style="color:var(--status-reserved);">${formatPhp(totalRes)}</div><div class="lbl">Reserved</div></div><div class="stat-chip"><div class="num" style="color:var(--status-sold);">${formatPhp(totalSold)}</div><div class="lbl">Sold</div></div><div class="stat-chip"><div class="num">${state.cards.length} / ${state.dibs.length}</div><div class="lbl">Cards / Dibs</div></div><div class="stat-chip"><div class="num">${state.messages.length}</div><div class="lbl">Chats</div></div><div class="stat-chip"><div class="num" style="color:var(--status-available);">${state.presenceCount}</div><div class="lbl">Viewers</div></div>`;
+      cardsTableBody.innerHTML = state.cards.map(c => `<tr data-img="${escapeHtml(c.image)}"><td><strong class="inv-card-name">${escapeHtml(c.name)}</strong></td><td>${escapeHtml((c.set||'').toUpperCase())}</td><td style="color:var(--gold);font-weight:700;">${formatPhp(c.pricePhp)}</td><td>${c.quantity}</td><td><span class="status-badge status-${c.status}" style="position:static;">${c.status}</span></td><td style="display:flex;gap:6px;"><button class="btn btn-secondary btn-sm" type="button" data-ec="${c.id}">Edit</button><button class="btn btn-danger btn-sm" type="button" data-dc="${c.id}">Delete</button></td></tr>`).join('');
+      cardsTableBody.querySelectorAll('tr[data-img]').forEach(r => bindHover(r, r.dataset.img, 'small'));
+      cardsTableBody.querySelectorAll('[data-ec]').forEach(b => b.onclick = () => {
+        const c = state.cards.find(x => x.id === b.dataset.ec); if (!c) return;
+        editCardId.value=c.id; pName.value=c.name; pType.value=c.type||''; pRarity.value=c.rarity||'common'; pSet.value=c.set||''; pCmc.value=c.cmc||0; pPrice.value=c.pricePhp; pQty.value=c.quantity; pStatus.value=c.status; pCondition.value=c.condition||'NM'; pImage.value=c.image||''; pOracle.value=c.oracleText||'';
+        saveCardBtn.textContent='Update Card'; cancelEditCardBtn.style.display='inline-flex';
+      });
+      cardsTableBody.querySelectorAll('[data-dc]').forEach(b => b.onclick = () => {
+        confirmMessage.textContent = 'Delete this card listing?';
+        pendingConfirm = async () => { const id=b.dataset.dc; state.cards=state.cards.filter(x=>x.id!==id); writeLS(LS_KEYS.CARDS,state.cards); if(state.cloudReady&&state.authUser) await deleteDoc(pubDoc('cards',id)); renderMarketplace(); renderAdminAll(); toast('Card deleted.'); };
+        confirmModal.classList.add('open');
+      });
+      dibsTableBody.innerHTML = state.dibs.length ? state.dibs.map(d => `<tr><td>${new Date(d.createdAt).toLocaleDateString()}</td><td><strong>${escapeHtml(d.cardName)}</strong></td><td>${escapeHtml(d.buyerName)}</td><td>${escapeHtml(d.contact)}</td><td>${escapeHtml(d.location)}</td><td>${d.qty}</td><td style="color:var(--gold);font-weight:700;">${formatPhp(d.totalPhp)}</td><td><button class="btn btn-danger btn-sm" type="button" data-dd="${d.id}">Remove</button></td></tr>`).join('') : '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);">No Dibs yet.</td></tr>';
+      dibsTableBody.querySelectorAll('[data-dd]').forEach(b => b.onclick = () => {
+        confirmMessage.textContent = 'Remove this Dibs entry?';
+        pendingConfirm = async () => { const id=b.dataset.dd; state.dibs=state.dibs.filter(x=>x.id!==id); writeLS(LS_KEYS.DIBS,state.dibs); if(state.cloudReady&&state.authUser) await deleteDoc(pubDoc('dibs',id)); renderAdminAll(); toast('Removed.'); };
+        confirmModal.classList.add('open');
+      });
+      usersTableBody.innerHTML = state.users.map(u => `<tr><td><strong>${escapeHtml(u.username)}</strong></td><td>${escapeHtml(u.displayName||'')}</td><td>${escapeHtml(u.role)}</td><td style="display:flex;gap:6px;"><button class="btn btn-secondary btn-sm" type="button" data-eu="${u.id}">Edit</button>${u.protected?'<span style="font-size:11px;color:var(--text-muted);">Protected</span>':`<button class="btn btn-danger btn-sm" type="button" data-du="${u.id}">Delete</button>`}</td></tr>`).join('');
+      usersTableBody.querySelectorAll('[data-eu]').forEach(b => b.onclick = () => { const u=state.users.find(x=>x.id===b.dataset.eu); if(!u)return; editUserId.value=u.id; uUsername.value=u.username; uDisplayName.value=u.displayName||''; uPassword.value=u.password; uRole.value=u.role; saveUserBtn.textContent='Update User'; cancelUserBtn.style.display='inline-flex'; });
+      usersTableBody.querySelectorAll('[data-du]').forEach(b => b.onclick = () => {
+        confirmMessage.textContent = 'Delete this staff account?';
+        pendingConfirm = async () => { const id=b.dataset.du; state.users=state.users.filter(x=>x.id!==id); writeLS(LS_KEYS.USERS,state.users); if(state.cloudReady&&state.authUser) await deleteDoc(pubDoc('users',id)); renderAdminAll(); toast('User deleted.'); };
+        confirmModal.classList.add('open');
+      });
+    }
+
+    async function runAutoSearch() {
+      searchStatus.textContent = 'Searching...';
+      const res = await MTGAPI.searchCards({ name: sName.value, type: sType.value, rarity: sRarity.value, set: sSet.value, cmc: sCmc.value, oracle: sOracle.value });
+      apiSourceBadge.textContent = res.source;
+      searchStatus.textContent = `Found ${res.cards.length} cards`;
+      searchGrid.innerHTML = res.cards.map(c => `<article class="mtg-card" data-img="${escapeHtml(c.image)}"><div class="card-img-wrap"><img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.name)}" loading="lazy" /></div><div class="card-body"><div class="card-title">${escapeHtml(c.name)}</div><div class="card-meta"><span>${escapeHtml(c.set.toUpperCase())}</span><span class="rarity-tag rarity-${c.rarity}">${escapeHtml(c.rarity)}</span></div></div></article>`).join('');
+      searchGrid.querySelectorAll('.mtg-card').forEach(el => bindHover(el, el.dataset.img, 'large'));
+    }
+
+    async function initCloud() {
+      let envConfig = null;
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        try { envConfig = JSON.parse(__firebase_config); } catch { envConfig = null; }
+      }
+      const usingEnvConfig = Boolean(envConfig && envConfig.apiKey && envConfig.projectId);
+      const firebaseConfig = usingEnvConfig
+        ? envConfig
+        : ((MANUAL_FIREBASE_CONFIG.apiKey && MANUAL_FIREBASE_CONFIG.projectId) ? MANUAL_FIREBASE_CONFIG : null);
+
       if (!firebaseConfig) { setSyncPill(false, 'Local Saved'); return; }
       try {
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         state.db = getFirestore(app);
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) await signInWithCustomToken(auth, __initial_auth_token);
-        else await signInAnonymously(auth);
+        if (usingEnvConfig && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
         state.authUser = auth.currentUser;
         if (!state.authUser) return;
         state.cloudReady = true; setSyncPill(true, 'Cloud Synced');
@@ -436,98 +611,10 @@
         onSnapshot(pubCol('presence'), (snap) => { const now = Date.now(); state.presenceCount = Math.max(1, snap.docs.filter(d => (now-(d.data().lastSeen||0))<45000).length); refreshHeaderAuth(); renderAdminAll(); });
         const ping = async () => { try { await setDoc(pubDoc('presence', state.clientId), { clientId: state.clientId, lastSeen: Date.now() }); } catch {} };
         await ping(); setInterval(ping, 15000);
-      } catch (err) { state.cloudError = err.message; setSyncPill(false, 'Local Saved'); }
-    }
-
-    const MTGAPI = {
-      async searchCards(filters = {}) {
-        const { name, type, rarity, set, cmc, oracle } = filters;
-        try {
-          const parts = [];
-          if (name?.trim()) parts.push(name.trim()); if (type?.trim()) parts.push(`t:${type.trim()}`);
-          if (rarity?.trim()) parts.push(`r:${rarity.trim()}`); if (set?.trim()) parts.push(`e:${set.trim()}`);
-          if (cmc !== '' && cmc !== null && cmc !== undefined) parts.push(`cmc=${cmc}`);
-          if (oracle?.trim()) parts.push(`o:"${oracle.trim()}"`);
-          const res = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(parts.join(' ') || 'rarity:mythic')}&unique=cards&order=name`);
-          if (res.status === 404) return { source: 'Scryfall API', cards: [] };
-          const data = await res.json();
-          return { source: 'Scryfall API', cards: (data.data || []).slice(0, 48).map(c => { const f = c.card_faces?.[0] || {}; return { name: c.name, type: c.type_line||f.type_line||'', rarity: (c.rarity||'common').toLowerCase(), set: (c.set||'').toLowerCase(), cmc: c.cmc??0, oracleText: c.oracle_text||f.oracle_text||'', image: c.image_uris?.normal||f.image_uris?.normal||'' }; }) };
-        } catch { return { source: 'Offline', cards: [] }; }
-      },
-      async checkHealth() { const t = performance.now(); try { const r = await fetch('https://api.scryfall.com/cards/named?exact=Sol+Ring'); return { ok: r.ok, ms: Math.round(performance.now()-t) }; } catch { return { ok: false, ms: null }; } }
-    };
-
-    let pendingConfirm = null;
-    function showConfirm(msg, fn) { confirmMessage.textContent = msg; pendingConfirm = fn; confirmModal.classList.add('open'); }
-    function bindHoverPreview(el, url, size = 'large') {
-      if (!url) return;
-      const box = hoverCardPreview, img = hoverCardPreviewImg;
-      const move = (e) => { const w = size==='small'?140:265, h = Math.round(w*88/63); box.style.left = Math.min(window.innerWidth-w-12, Math.max(12, e.clientX+18))+'px'; box.style.top = Math.min(window.innerHeight-h-12, Math.max(12, e.clientY-h/2))+'px'; };
-      el.addEventListener('mouseenter', (e) => { img.src = url; box.className = `hover-card-preview ${size}`; box.style.display = 'block'; move(e); });
-      el.addEventListener('mousemove', move); el.addEventListener('mouseleave', () => { box.style.display = 'none'; });
-    }
-    function refreshHeaderAuth() {
-      const staff = isStaff(), session = getSession();
-      navSearchBtn.style.display = staff ? 'inline-flex' : 'none';
-      viewerPill.style.display = staff ? 'inline-flex' : 'none';
-      viewerCountValue.textContent = state.presenceCount.toLocaleString();
-      headerAuthSlot.innerHTML = session
-        ? `<button class="btn btn-gold btn-sm" id="hdrAdminBtn" type="button">Admin Panel</button> <button class="btn btn-secondary btn-sm" id="hdrLogoutBtn" type="button">Logout (${escapeHtml(session.username)})</button>`
-        : `<button class="btn btn-secondary btn-sm" id="hdrLoginBtn" type="button">Staff Login</button>`;
-      if (session) { hdrAdminBtn.onclick = () => switchPage('admin'); hdrLogoutBtn.onclick = () => { setSession(null); refreshHeaderAuth(); refreshChat(); syncAdmin(); switchPage('marketplace'); }; }
-      else hdrLoginBtn.onclick = () => switchPage('admin');
-    }
-    function switchPage(page) {
-      if (page === 'search' && !isStaff()) { toast('Admin / Moderator only.'); page = 'marketplace'; }
-      document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.nav-link').forEach(b => b.classList.remove('active'));
-      document.getElementById(`page-${page}`)?.classList.add('active');
-      document.querySelector(`.nav-link[data-page="${page}"]`)?.classList.add('active');
-      if (page === 'marketplace') renderMarketplace();
-      if (page === 'search' && isStaff() && !searchGrid.innerHTML) { sName.value = 'Dragon'; runAutoSearch(); }
-      if (page === 'admin') syncAdmin();
-      refreshHeaderAuth();
-    }
-    function renderMarketplace() {
-      const cards = state.cards;
-      heroStats.innerHTML = `<div class="stat-chip"><div class="num">${cards.length}</div><div class="lbl">Total</div></div><div class="stat-chip"><div class="num" style="color:var(--status-available);">${cards.filter(c=>c.status==='Available').length}</div><div class="lbl">Available</div></div><div class="stat-chip"><div class="num" style="color:var(--status-reserved);">${cards.filter(c=>c.status==='Reserved').length}</div><div class="lbl">Reserved</div></div><div class="stat-chip"><div class="num" style="color:var(--status-sold);">${cards.filter(c=>c.status==='Sold').length}</div><div class="lbl">Sold</div></div>`;
-      const filtered = cards.filter(c => (!mName.value.trim() || c.name.toLowerCase().includes(mName.value.trim().toLowerCase())) && (!mType.value.trim() || (c.type||'').toLowerCase().includes(mType.value.trim().toLowerCase())) && (!mRarity.value || c.rarity===mRarity.value) && (!mSet.value.trim() || (c.set||'').toLowerCase().includes(mSet.value.trim().toLowerCase())) && (mCmc.value==='' || Number(c.cmc)===Number(mCmc.value)) && (!mOracle.value.trim() || (c.oracleText||'').toLowerCase().includes(mOracle.value.trim().toLowerCase())) && (!mStatus.value || c.status===mStatus.value));
-      marketResultCount.textContent = `Showing ${filtered.length} of ${cards.length} cards`;
-      marketGrid.innerHTML = filtered.length ? filtered.map(c => `<article class="mtg-card" data-img="${escapeHtml(c.image)}"><div class="card-img-wrap"><img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.name)}" loading="lazy" onerror="this.src='https://placehold.co/315x440/161b26/d4af37?text=MTG'" /><span class="status-badge status-${c.status}">${c.status}</span></div><div class="card-body"><div class="card-title">${escapeHtml(c.name)}</div><div class="card-meta"><span>${(c.set||'').toUpperCase()}</span><span class="rarity-tag rarity-${c.rarity}">${c.rarity}</span></div><div class="card-price-row"><span class="price-php">${formatPhp(c.pricePhp)}</span><span class="qty-text">Qty: ${c.quantity}</span></div><div class="card-actions"><button class="btn btn-gold btn-sm" type="button" data-dibs="${c.id}" ${c.status!=='Available'?'disabled':''}>${c.status==='Available'?'Dibs':c.status}</button></div></div></article>`).join('') : `<div class="empty-state" style="grid-column:1/-1;">No cards match your filters.</div>`;
-      marketGrid.querySelectorAll('.mtg-card').forEach(el => bindHoverPreview(el, el.dataset.img, 'large'));
-      marketGrid.querySelectorAll('[data-dibs]').forEach(btn => btn.onclick = () => { const c = state.cards.find(x => x.id === btn.dataset.dibs); if (!c) return; dibsCardId.value = c.id; dibsQty.max = c.quantity||1; dibsCardPreview.innerHTML = `<strong>${escapeHtml(c.name)}</strong> — <span style="color:var(--gold);">${formatPhp(c.pricePhp)}</span>`; dibsModal.classList.add('open'); });
-    }
-    let searchTimer = null;
-    async function runAutoSearch() {
-      searchStatus.textContent = 'Searching...';
-      const res = await MTGAPI.searchCards({ name: sName.value, type: sType.value, rarity: sRarity.value, set: sSet.value, cmc: sCmc.value, oracle: sOracle.value });
-      apiSourceBadge.textContent = res.source; searchStatus.textContent = `Found ${res.cards.length} cards`;
-      searchGrid.innerHTML = res.cards.map(c => `<article class="mtg-card" data-img="${escapeHtml(c.image)}"><div class="card-img-wrap"><img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.name)}" loading="lazy" /></div><div class="card-body"><div class="card-title">${escapeHtml(c.name)}</div><div class="card-meta"><span>${c.set.toUpperCase()}</span><span>CMC ${c.cmc}</span></div><div class="card-actions"><button class="btn btn-gold btn-sm" type="button" data-post="${escapeHtml(c.name)}">Post in Admin</button></div></div></article>`).join('');
-      searchGrid.querySelectorAll('.mtg-card').forEach(el => bindHoverPreview(el, el.dataset.img, 'large'));
-      searchGrid.querySelectorAll('[data-post]').forEach(btn => btn.onclick = () => { switchPage('admin'); autoCardSearch.value = btn.dataset.post; doAutoFill(); });
-    }
-    function syncAdmin() {
-      if (!isStaff()) { loginView.style.display = 'block'; dashboardView.style.display = 'none'; return; }
-      loginView.style.display = 'none'; dashboardView.style.display = 'block';
-      const s = getSession(); welcomeRoleText.textContent = `Signed in as ${s.displayName} (${s.role})`;
-      usersTabBtn.style.display = isAdmin() ? 'inline-block' : 'none'; renderAdminAll(); runHealth();
-    }
-    function renderAdminAll() {
-      const cards = state.cards, dibs = state.dibs, msgs = state.messages;
-      const listed = cards.reduce((a,c) => a+c.pricePhp*c.quantity, 0), reserved = cards.filter(c=>c.status==='Reserved').reduce((a,c)=>a+c.pricePhp*c.quantity, 0), sold = cards.filter(c=>c.status==='Sold').reduce((a,c)=>a+c.pricePhp*c.quantity, 0);
-      adminQuickStats.innerHTML = `<div class="stat-chip"><div class="num">${formatPhp(listed)}</div><div class="lbl">Listed</div></div><div class="stat-chip"><div class="num" style="color:var(--status-reserved);">${formatPhp(reserved)}</div><div class="lbl">Reserved</div></div><div class="stat-chip"><div class="num" style="color:var(--status-sold);">${formatPhp(sold)}</div><div class="lbl">Sold</div></div><div class="stat-chip"><div class="num">${cards.length} / ${dibs.length}</div><div class="lbl">Cards / Dibs</div></div><div class="stat-chip"><div class="num">${msgs.length}</div><div class="lbl">Chats</div></div><div class="stat-chip"><div class="num" style="color:var(--status-available);">${state.presenceCount}</div><div class="lbl">Viewers</div></div>`;
-      cardsTableBody.innerHTML = cards.map(c => `<tr data-img="${escapeHtml(c.image)}"><td><strong class="inv-card-name">${escapeHtml(c.name)}</strong></td><td>${(c.set||'').toUpperCase()}</td><td style="color:var(--gold);font-weight:700;">${formatPhp(c.pricePhp)}</td><td>${c.quantity}</td><td><span class="status-badge status-${c.status}" style="position:static;">${c.status}</span></td><td style="display:flex;gap:6px;"><button class="btn btn-secondary btn-sm" type="button" data-edit="${c.id}">Edit</button><button class="btn btn-danger btn-sm" type="button" data-del="${c.id}">Delete</button></td></tr>`).join('');
-      cardsTableBody.querySelectorAll('tr[data-img]').forEach(tr => bindHoverPreview(tr, tr.dataset.img, 'small'));
-      cardsTableBody.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const c = state.cards.find(x => x.id === b.dataset.edit); if (!c) return; editCardId.value=c.id; pName.value=c.name; pType.value=c.type||''; pRarity.value=c.rarity||'common'; pSet.value=c.set||''; pCmc.value=c.cmc||0; pPrice.value=c.pricePhp; pQty.value=c.quantity; pStatus.value=c.status; pCondition.value=c.condition||'NM'; pImage.value=c.image||''; pOracle.value=c.oracleText||''; saveCardBtn.textContent='Update Card'; cancelEditCardBtn.style.display='inline-flex'; });
-      cardsTableBody.querySelectorAll('[data-del]').forEach(b => b.onclick = () => showConfirm('Delete this card?', async () => { const id = b.dataset.del; state.cards = state.cards.filter(x => x.id !== id); writeLS(LS_KEYS.CARDS, state.cards); if (state.cloudReady && state.authUser) await deleteDoc(pubDoc('cards', id)); renderMarketplace(); renderAdminAll(); toast('Deleted.'); }));
-
-      dibsTableBody.innerHTML = dibs.length ? dibs.map(d => `<tr><td>${new Date(d.createdAt).toLocaleDateString()}</td><td><strong>${escapeHtml(d.cardName)}</strong></td><td>${escapeHtml(d.buyerName)}</td><td>${escapeHtml(d.contact)}</td><td>${escapeHtml(d.location)}</td><td>${d.qty}</td><td style="color:var(--gold);font-weight:700;">${formatPhp(d.totalPhp)}</td><td><button class="btn btn-danger btn-sm" type="button" data-deld="${d.id}">Remove</button></td></tr>`).join('') : `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);">No Dibs yet.</td></tr>`;
-      dibsTableBody.querySelectorAll('[data-deld]').forEach(b => b.onclick = () => showConfirm('Delete this Dibs entry?', async () => { const id = b.dataset.deld; state.dibs = state.dibs.filter(x => x.id !== id); writeLS(LS_KEYS.DIBS, state.dibs); if (state.cloudReady && state.authUser) await deleteDoc(pubDoc('dibs', id)); renderAdminAll(); toast('Removed.'); }));
-
-      if (isAdmin()) {
-        usersTableBody.innerHTML = state.users.map(u => `<tr><td><strong>${escapeHtml(u.username)}</strong></td><td>${escapeHtml(u.displayName||'')}</td><td>${u.role}</td><td style="display:flex;gap:6px;"><button class="btn btn-secondary btn-sm" type="button" data-eu="${u.id}">Edit</button>${u.protected?'<span style="font-size:11px;color:var(--text-muted);">Protected</span>':`<button class="btn btn-danger btn-sm" type="button" data-du="${u.id}">Delete</button>`}</td></tr>`).join('');
-        usersTableBody.querySelectorAll('[data-eu]').forEach(b => b.onclick = () => { const u = state.users.find(x => x.id === b.dataset.eu); if (!u) return; editUserId.value=u.id; uUsername.value=u.username; uDisplayName.value=u.displayName||''; uPassword.value=u.password; uRole.value=u.role; saveUserBtn.textContent='Update User'; cancelUserBtn.style.display='inline-flex'; });
-        usersTableBody.querySelectorAll('[data-du]').forEach(b => b.onclick = () => showConfirm('Delete this staff user?', async () => { const id = b.dataset.du; state.users = state.users.filter(x => x.id !== id); writeLS(LS_KEYS.USERS, state.users); if (state.cloudReady && state.authUser) await deleteDoc(pubDoc('users', id)); renderAdminAll(); toast('User deleted.'); }));
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        state.cloudError = err.code || err.message || 'Unknown Firebase error';
+        setSyncPill(false, `Local (${state.cloudError})`);
       }
     }
     async function doAutoFill() {
