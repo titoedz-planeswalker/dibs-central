@@ -10,229 +10,107 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
-      --bg-primary: #0b0d12;
-      --bg-secondary: #121620;
-      --bg-card: #161b26;
-      --bg-elevated: #1d2433;
-      --border-color: #2a3347;
-      --border-gold: rgba(212, 175, 55, 0.35);
-      --text-primary: #f0f2f5;
-      --text-secondary: #9aa5b8;
-      --text-muted: #6c778b;
-      --gold: #d4af37;
-      --gold-hover: #e8c652;
-      --gold-glow: rgba(212, 175, 55, 0.25);
-      --status-available: #10b981;
-      --status-reserved: #f59e0b;
-      --status-sold: #ef4444;
-      --radius-sm: 6px;
-      --radius-md: 10px;
-      --radius-lg: 14px;
+      --bg-primary: #0b0d12; --bg-secondary: #121620; --bg-card: #161b26; --bg-elevated: #1d2433;
+      --border-color: #2a3347; --border-gold: rgba(212, 175, 55, 0.35); --text-primary: #f0f2f5;
+      --text-secondary: #9aa5b8; --text-muted: #6c778b; --gold: #d4af37; --gold-hover: #e8c652;
+      --gold-glow: rgba(212, 175, 55, 0.25); --status-available: #10b981; --status-reserved: #f59e0b;
+      --status-sold: #ef4444; --radius-sm: 6px; --radius-md: 10px; --radius-lg: 14px;
       --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.45);
       --shadow-float: 0 18px 38px rgba(0, 0, 0, 0.65), 0 0 16px rgba(212, 175, 55, 0.18);
-      --font-display: 'Cinzel', Georgia, serif;
-      --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-display: 'Cinzel', Georgia, serif; --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
-      background-color: var(--bg-primary);
-      color: var(--text-primary);
-      font-family: var(--font-body);
-      font-size: 14px;
-      line-height: 1.5;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+      background-color: var(--bg-primary); color: var(--text-primary); font-family: var(--font-body);
+      font-size: 14px; line-height: 1.5; min-height: 100vh; display: flex; flex-direction: column;
       background-image:
         radial-gradient(circle at 15% 10%, rgba(14, 104, 171, 0.08) 0%, transparent 40%),
         radial-gradient(circle at 85% 20%, rgba(212, 175, 55, 0.07) 0%, transparent 38%),
         radial-gradient(circle at 50% 90%, rgba(211, 32, 42, 0.05) 0%, transparent 45%);
     }
-    a { color: inherit; text-decoration: none; }
     button, input, select, textarea { font-family: inherit; font-size: inherit; }
-
-    .site-header {
-      position: sticky; top: 0; z-index: 100;
-      background: rgba(11, 13, 18, 0.92); backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border-color);
-      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
-    }
-    .header-inner {
-      width: 100%; padding: 8px 16px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    }
+    .site-header { position: sticky; top: 0; z-index: 100; background: rgba(11, 13, 18, 0.92); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border-color); }
+    .header-inner { width: 100%; padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-    .brand-mark {
-      width: 34px; height: 34px; border-radius: 50%;
-      background: linear-gradient(135deg, var(--gold), #8f6e18);
-      display: grid; place-items: center; color: #0b0d12;
-      font-family: var(--font-display); font-weight: 800; font-size: 16px;
-      box-shadow: 0 0 12px var(--gold-glow);
-    }
+    .brand-mark { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--gold), #8f6e18); display: grid; place-items: center; color: #0b0d12; font-family: var(--font-display); font-weight: 800; font-size: 16px; }
     .brand-title { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--gold); line-height: 1.1; }
     .brand-sub { font-size: 11px; color: var(--text-secondary); letter-spacing: 0.06em; text-transform: uppercase; }
     .nav-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .nav-link {
-      padding: 7px 14px; border-radius: var(--radius-sm); color: var(--text-secondary);
-      font-weight: 500; border: 1px solid transparent; background: transparent; cursor: pointer;
-    }
+    .nav-link { padding: 7px 14px; border-radius: var(--radius-sm); color: var(--text-secondary); font-weight: 500; border: 1px solid transparent; background: transparent; cursor: pointer; }
     .nav-link:hover { color: var(--text-primary); background: var(--bg-elevated); }
     .nav-link.active { color: var(--gold); background: rgba(212, 175, 55, 0.1); border-color: var(--border-gold); }
     .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-
-    .sync-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: var(--bg-elevated); border: 1px solid var(--border-color);
-      border-radius: 999px; padding: 5px 11px; font-size: 11px; color: var(--text-secondary);
-    }
+    .sync-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: 999px; padding: 5px 11px; font-size: 11px; color: var(--text-secondary); }
     .sync-pill.live { border-color: rgba(16, 185, 129, 0.45); color: #6ee7b7; }
     .sync-pill.local { border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
-
-    .viewer-pill {
-      display: inline-flex; align-items: center; gap: 7px;
-      background: var(--bg-elevated); border: 1px solid var(--border-color);
-      border-radius: 999px; padding: 5px 12px; font-size: 12px; color: var(--text-secondary);
-    }
-    .viewer-dot {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: var(--status-available); box-shadow: 0 0 8px var(--status-available);
-      animation: pulseDot 2s infinite;
-    }
+    .viewer-pill { display: inline-flex; align-items: center; gap: 7px; background: var(--bg-elevated); border: 1px solid var(--border-color); border-radius: 999px; padding: 5px 12px; font-size: 12px; color: var(--text-secondary); }
+    .viewer-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--status-available); }
     .viewer-pill strong { color: var(--text-primary); }
-    @keyframes pulseDot { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:0.55; transform:scale(0.9); } }
-
     .container { width: 100%; padding: 12px 16px; flex: 1; }
     .page-view { display: none; }
     .page-view.active { display: block; }
-
-    .page-hero {
-      background: linear-gradient(135deg, rgba(22, 27, 38, 0.95), rgba(14, 18, 28, 0.95));
-      border: 1px solid var(--border-gold); border-radius: var(--radius-lg);
-      padding: 14px 18px; margin-bottom: 12px;
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    }
+    .page-hero { background: linear-gradient(135deg, rgba(22, 27, 38, 0.95), rgba(14, 18, 28, 0.95)); border: 1px solid var(--border-gold); border-radius: var(--radius-lg); padding: 14px 18px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .page-hero h1 { font-family: var(--font-display); font-size: 20px; color: var(--gold); margin-bottom: 2px; }
     .page-hero p { color: var(--text-secondary); font-size: 12px; }
     .hero-stats { display: flex; gap: 10px; flex-wrap: wrap; }
-
-    .stat-chip {
-      background: var(--bg-primary); border: 1px solid var(--border-color);
-      border-radius: var(--radius-md); padding: 6px 12px; min-width: 96px; text-align: center;
-    }
+    .stat-chip { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 6px 12px; min-width: 96px; text-align: center; }
     .stat-chip .num { font-size: 16px; font-weight: 700; color: var(--text-primary); }
     .stat-chip .lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
-
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid transparent;
-      font-weight: 600; cursor: pointer; transition: all 0.18s ease; white-space: nowrap;
-    }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid transparent; font-weight: 600; cursor: pointer; white-space: nowrap; }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-gold { background: linear-gradient(135deg, var(--gold), #b89226); color: #0b0d12; }
-    .btn-gold:hover:not(:disabled) { background: linear-gradient(135deg, var(--gold-hover), #cca32e); box-shadow: 0 0 12px var(--gold-glow); }
     .btn-secondary { background: var(--bg-elevated); color: var(--text-primary); border-color: var(--border-color); }
-    .btn-secondary:hover:not(:disabled) { background: #263044; }
     .btn-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
-    .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.28); }
     .btn-sm { padding: 5px 10px; font-size: 12px; }
-
-    .panel {
-      background: var(--bg-secondary); border: 1px solid var(--border-color);
-      border-radius: var(--radius-lg); padding: 12px 14px; margin-bottom: 12px;
-    }
+    .panel { background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 12px 14px; margin-bottom: 12px; }
     .panel-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
     .panel-title { font-family: var(--font-display); font-size: 15px; color: var(--gold); }
     .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; align-items: end; }
     .field { display: flex; flex-direction: column; gap: 4px; }
-    .field label { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
-    .field input, .field select, .field textarea {
-      background: var(--bg-primary); border: 1px solid var(--border-color);
-      border-radius: var(--radius-sm); color: var(--text-primary); padding: 8px 10px; outline: none;
-    }
-    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--gold); }
+    .field label { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; font-weight: 600; }
+    .field input, .field select, .field textarea { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary); padding: 8px 10px; outline: none; }
     .field-actions { display: flex; gap: 8px; }
-
-    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 10px; padding: 2px 0; }
-    .search-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; padding: 4px 0; }
-
-    .mtg-card {
-      position: relative; background: var(--bg-card); border: 1px solid var(--border-color);
-      border-radius: var(--radius-sm); overflow: hidden; display: flex; flex-direction: column;
-      box-shadow: var(--shadow-card); transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-      animation: floatCard 6s ease-in-out infinite;
-    }
-    .mtg-card:nth-child(2n) { animation-delay: 0.7s; }
-    .mtg-card:nth-child(3n) { animation-delay: 1.4s; }
-    @keyframes floatCard { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }
-    .mtg-card:hover { animation-play-state: paused; transform: translateY(-10px) scale(1.02); border-color: var(--gold); box-shadow: var(--shadow-float); z-index: 5; }
-
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 10px; }
+    .search-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+    .mtg-card { position: relative; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-sm); overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow-card); transition: transform 0.2s ease, border-color 0.2s ease; }
+    .mtg-card:hover { transform: translateY(-6px); border-color: var(--gold); box-shadow: var(--shadow-float); z-index: 5; }
     .card-img-wrap { position: relative; background: #0a0c10; aspect-ratio: 63 / 88; overflow: hidden; }
     .card-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-    .status-badge {
-      position: absolute; top: 4px; right: 4px; padding: 2px 5px; border-radius: 999px;
-      font-size: 9px; font-weight: 700; text-transform: uppercase;
-    }
+    .status-badge { position: absolute; top: 4px; right: 4px; padding: 2px 5px; border-radius: 999px; font-size: 9px; font-weight: 700; text-transform: uppercase; }
     .status-Available { background: rgba(16, 185, 129, 0.92); color: #052e16; }
     .status-Reserved { background: rgba(245, 158, 11, 0.94); color: #451a03; }
     .status-Sold { background: rgba(239, 68, 68, 0.94); color: #fef2f2; }
-
     .card-body { padding: 7px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
     .card-title { font-weight: 700; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .card-meta { font-size: 10px; color: var(--text-secondary); display: flex; justify-content: space-between; gap: 4px; }
     .rarity-tag { font-size: 9px; font-weight: 700; text-transform: uppercase; padding: 1px 4px; border-radius: 3px; background: var(--bg-elevated); }
-    .rarity-mythic { color: #f97316; }
-    .rarity-rare { color: var(--gold); }
-    .rarity-uncommon { color: #cbd5e1; }
-    .rarity-common { color: #94a3b8; }
-
+    .rarity-mythic { color: #f97316; } .rarity-rare { color: var(--gold); } .rarity-uncommon { color: #cbd5e1; } .rarity-common { color: #94a3b8; }
     .card-price-row { margin-top: auto; padding-top: 4px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
     .price-php { font-size: 12px; font-weight: 800; color: var(--gold); }
     .qty-text { font-size: 9px; color: var(--text-secondary); }
     .card-actions { display: flex; gap: 4px; margin-top: 4px; }
     .card-actions .btn { flex: 1; padding: 4px 6px; font-size: 10px; }
-
-    .hover-card-preview {
-      position: fixed; z-index: 900; pointer-events: none; display: none;
-      border-radius: 12px; overflow: hidden; border: 2px solid var(--gold); background: #0a0c10;
-      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.85), 0 0 20px var(--gold-glow);
-    }
+    .hover-card-preview { position: fixed; z-index: 900; pointer-events: none; display: none; border-radius: 12px; overflow: hidden; border: 2px solid var(--gold); background: #0a0c10; }
     .hover-card-preview img { display: block; width: 100%; height: auto; }
-    .hover-card-preview.large { width: 260px; }
-    .hover-card-preview.small { width: 135px; }
-
+    .hover-card-preview.large { width: 260px; } .hover-card-preview.small { width: 135px; }
     .autofill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin-bottom: 14px; }
-    .autofill-item {
-      background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-sm);
-      padding: 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px;
-      text-align: center; color: var(--text-primary);
-    }
-    .autofill-item:hover { border-color: var(--gold); background: var(--bg-elevated); }
+    .autofill-item { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; color: var(--text-primary); }
     .autofill-item img { width: 100%; aspect-ratio: 63 / 88; object-fit: cover; border-radius: 4px; }
     .autofill-item span { font-size: 10px; font-weight: 600; }
     .inv-card-name { cursor: pointer; text-decoration: underline dotted rgba(212, 175, 55, 0.45); }
-
     .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; }
-    .tab-btn {
-      padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color);
-      background: var(--bg-elevated); color: var(--text-secondary); font-weight: 600; font-size: 13px; cursor: pointer;
-    }
+    .tab-btn { padding: 8px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: var(--bg-elevated); color: var(--text-secondary); font-weight: 600; font-size: 13px; cursor: pointer; }
     .tab-btn.active { background: rgba(212, 175, 55, 0.14); color: var(--gold); border-color: var(--gold); }
-    .tab-content { display: none; }
-    .tab-content.active { display: block; }
-
+    .tab-content { display: none; } .tab-content.active { display: block; }
     .table-wrap { width: 100%; overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     thead th { text-align: left; padding: 10px 12px; font-size: 11px; text-transform: uppercase; color: var(--text-secondary); background: var(--bg-primary); border-bottom: 1px solid var(--border-gold); white-space: nowrap; }
     tbody td { padding: 10px 12px; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
-
     .health-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
     .health-card { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px; }
     .health-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px; }
     .health-value { font-size: 18px; font-weight: 700; }
-    .health-ok { color: var(--status-available); }
-    .health-warn { color: var(--status-reserved); }
-
+    .health-ok { color: var(--status-available); } .health-warn { color: var(--status-reserved); }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.72); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 500; }
     .modal-backdrop.open { display: flex; }
     .modal { background: var(--bg-secondary); border: 1px solid var(--border-gold); border-radius: var(--radius-lg); width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; padding: 20px; }
@@ -241,18 +119,8 @@
     .modal-close { background: transparent; border: none; color: var(--text-secondary); font-size: 22px; cursor: pointer; }
     .form-stack { display: flex; flex-direction: column; gap: 12px; }
     .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-
-    .chat-fab {
-      position: fixed; right: 20px; bottom: 20px; z-index: 300;
-      background: linear-gradient(135deg, var(--gold), #b89226); color: #0b0d12;
-      border: none; border-radius: 999px; padding: 12px 18px; font-weight: 700; cursor: pointer;
-      display: flex; align-items: center; gap: 8px;
-    }
-    .chat-box {
-      position: fixed; right: 20px; bottom: 76px; width: 340px; max-width: calc(100vw - 32px); height: 440px;
-      background: var(--bg-secondary); border: 1px solid var(--border-gold); border-radius: var(--radius-lg);
-      z-index: 301; display: none; flex-direction: column; overflow: hidden;
-    }
+    .chat-fab { position: fixed; right: 20px; bottom: 20px; z-index: 300; background: linear-gradient(135deg, var(--gold), #b89226); color: #0b0d12; border: none; border-radius: 999px; padding: 12px 18px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+    .chat-box { position: fixed; right: 20px; bottom: 76px; width: 340px; max-width: calc(100vw - 32px); height: 440px; background: var(--bg-secondary); border: 1px solid var(--border-gold); border-radius: var(--radius-lg); z-index: 301; display: none; flex-direction: column; overflow: hidden; }
     .chat-box.open { display: flex; }
     .chat-header { background: var(--bg-elevated); padding: 11px 14px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); }
     .chat-header strong { color: var(--gold); font-family: var(--font-display); font-size: 14px; }
@@ -264,10 +132,8 @@
     .chat-form { padding: 10px; border-top: 1px solid var(--border-color); background: var(--bg-elevated); display: flex; flex-direction: column; gap: 6px; }
     .chat-form-row { display: flex; gap: 6px; }
     .chat-form input { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: var(--radius-sm); color: var(--text-primary); padding: 6px 8px; font-size: 12px; width: 100%; }
-
     .toast-container { position: fixed; top: 72px; right: 20px; z-index: 600; display: flex; flex-direction: column; gap: 8px; }
     .toast { background: var(--bg-elevated); border: 1px solid var(--border-gold); color: var(--text-primary); padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; }
-
     .empty-state { text-align: center; padding: 36px 16px; color: var(--text-secondary); border: 1px dashed var(--border-color); border-radius: var(--radius-md); }
     .login-card { max-width: 400px; margin: 48px auto; background: var(--bg-secondary); border: 1px solid var(--border-gold); border-radius: var(--radius-lg); padding: 28px; }
     .login-card h2 { font-family: var(--font-display); color: var(--gold); margin-bottom: 6px; text-align: center; }
@@ -291,14 +157,8 @@
         <button class="nav-link" data-page="search" id="navSearchBtn" type="button" style="display:none;">Card Search</button>
       </nav>
       <div class="header-right">
-        <div class="sync-pill local" id="syncPill" title="Cloud sync status">
-          <span id="syncDot">●</span>
-          <span id="syncLabel">Local Preview</span>
-        </div>
-        <div class="viewer-pill" id="viewerPill" style="display:none;">
-          <span class="viewer-dot"></span>
-          <span>Live Viewers: <strong id="viewerCountValue">1</strong></span>
-        </div>
+        <div class="sync-pill local" id="syncPill"><span id="syncDot">●</span><span id="syncLabel">Local Saved</span></div>
+        <div class="viewer-pill" id="viewerPill" style="display:none;"><span class="viewer-dot"></span><span>Live Viewers: <strong id="viewerCountValue">1</strong></span></div>
         <span id="headerAuthSlot"></span>
       </div>
     </div>
@@ -308,86 +168,44 @@
     <section id="page-marketplace" class="page-view active">
       <div class="page-hero">
         <div>
-          <h1>Dibs Central — Cloud-Synced PH Marketplace</h1>
-          <p>Real-time singles priced in Philippine Pesos (₱). Hover any card to preview and click <strong>Dibs</strong> to reserve.</p>
+          <h1>Dibs Central — PH MTG Marketplace</h1>
+          <p>Saved in your browser now; add Firebase keys to sync across all buyers in real time.</p>
         </div>
         <div class="hero-stats" id="heroStats"></div>
       </div>
-
       <div class="panel">
-        <div class="panel-header">
-          <div class="panel-title">Filter Marketplace Cards</div>
-          <span style="font-size:12px;color:var(--text-muted);" id="marketResultCount"></span>
-        </div>
+        <div class="panel-header"><div class="panel-title">Filter Marketplace Cards</div><span style="font-size:12px;color:var(--text-muted);" id="marketResultCount"></span></div>
         <div class="filter-grid">
           <div class="field"><label for="mName">Card Name</label><input type="text" id="mName" placeholder="e.g. Sol Ring" /></div>
           <div class="field"><label for="mType">Card Type</label><input type="text" id="mType" placeholder="Creature, Instant..." /></div>
-          <div class="field">
-            <label for="mRarity">Rarity</label>
-            <select id="mRarity">
-              <option value="">All Rarities</option>
-              <option value="common">Common</option>
-              <option value="uncommon">Uncommon</option>
-              <option value="rare">Rare</option>
-              <option value="mythic">Mythic</option>
-            </select>
-          </div>
-          <div class="field"><label for="mSet">Expansion / Set</label><input type="text" id="mSet" placeholder="e.g. lea, cmm, 2x2" /></div>
+          <div class="field"><label for="mRarity">Rarity</label><select id="mRarity"><option value="">All Rarities</option><option value="common">Common</option><option value="uncommon">Uncommon</option><option value="rare">Rare</option><option value="mythic">Mythic</option></select></div>
+          <div class="field"><label for="mSet">Expansion / Set</label><input type="text" id="mSet" placeholder="e.g. lea, cmm" /></div>
           <div class="field"><label for="mCmc">CMC</label><input type="number" id="mCmc" min="0" max="20" placeholder="Any" /></div>
           <div class="field"><label for="mOracle">Specific Words</label><input type="text" id="mOracle" placeholder="e.g. draw a card" /></div>
-          <div class="field">
-            <label for="mStatus">Status</label>
-            <select id="mStatus">
-              <option value="">All Status</option>
-              <option value="Available">Available</option>
-              <option value="Reserved">Reserved</option>
-              <option value="Sold">Sold</option>
-            </select>
-          </div>
+          <div class="field"><label for="mStatus">Status</label><select id="mStatus"><option value="">All Status</option><option value="Available">Available</option><option value="Reserved">Reserved</option><option value="Sold">Sold</option></select></div>
           <div class="field-actions"><button class="btn btn-secondary" id="mClearBtn" type="button">Reset</button></div>
         </div>
       </div>
-
       <div class="cards-grid" id="marketGrid"></div>
     </section>
 
     <section id="page-search" class="page-view">
       <div class="page-hero">
-        <div>
-          <h1>Automatic MTG Card Search</h1>
-          <p>Scryfall API primary with MagicTheGathering.io fallback.</p>
-        </div>
+        <div><h1>Automatic MTG Card Search</h1><p>Scryfall API primary with MagicTheGathering.io fallback.</p></div>
         <div class="stat-chip"><div class="num" style="font-size:13px;color:var(--gold);" id="apiSourceBadge">Ready</div><div class="lbl">Active API</div></div>
       </div>
-
       <div class="panel">
-        <div class="panel-header">
-          <div class="panel-title">Advanced Search Filters</div>
-          <span style="font-size:12px;color:var(--text-muted);" id="searchStatus">Type to search automatically...</span>
-        </div>
+        <div class="panel-header"><div class="panel-title">Advanced Search Filters</div><span style="font-size:12px;color:var(--text-muted);" id="searchStatus">Type to search automatically...</span></div>
         <div class="filter-grid">
-          <div class="field"><label for="sName">Card Name</label><input type="text" id="sName" placeholder="e.g. Black Lotus" /></div>
-          <div class="field"><label for="sType">Type of Card</label><input type="text" id="sType" placeholder="Creature, Planeswalker..." /></div>
-          <div class="field">
-            <label for="sRarity">Rarity</label>
-            <select id="sRarity">
-              <option value="">All Rarities</option>
-              <option value="common">Common</option>
-              <option value="uncommon">Uncommon</option>
-              <option value="rare">Rare</option>
-              <option value="mythic">Mythic</option>
-            </select>
-          </div>
-          <div class="field"><label for="sSet">Expansion Code</label><input type="text" id="sSet" placeholder="e.g. mh3, otj" /></div>
-          <div class="field"><label for="sCmc">CMC</label><input type="number" id="sCmc" min="0" max="20" placeholder="Any" /></div>
-          <div class="field"><label for="sOracle">Specific Words</label><input type="text" id="sOracle" placeholder="e.g. flying" /></div>
-          <div class="field-actions">
-            <button class="btn btn-gold" id="sSearchBtn" type="button">Search</button>
-            <button class="btn btn-secondary" id="sClearBtn" type="button">Clear</button>
-          </div>
+          <div class="field"><label for="sName">Card Name</label><input type="text" id="sName" /></div>
+          <div class="field"><label for="sType">Type of Card</label><input type="text" id="sType" /></div>
+          <div class="field"><label for="sRarity">Rarity</label><select id="sRarity"><option value="">All</option><option value="common">Common</option><option value="uncommon">Uncommon</option><option value="rare">Rare</option><option value="mythic">Mythic</option></select></div>
+          <div class="field"><label for="sSet">Expansion Code</label><input type="text" id="sSet" /></div>
+          <div class="field"><label for="sCmc">CMC</label><input type="number" id="sCmc" min="0" max="20" /></div>
+          <div class="field"><label for="sOracle">Specific Words</label><input type="text" id="sOracle" /></div>
+          <div class="field-actions"><button class="btn btn-gold" id="sSearchBtn" type="button">Search</button><button class="btn btn-secondary" id="sClearBtn" type="button">Clear</button></div>
         </div>
       </div>
-
       <div class="search-grid" id="searchGrid"></div>
     </section>
 
@@ -405,13 +223,9 @@
 
       <div id="dashboardView" style="display:none;">
         <div class="page-hero">
-          <div>
-            <h1>Admin &amp; Moderator Console</h1>
-            <p id="welcomeRoleText"></p>
-          </div>
+          <div><h1>Admin &amp; Moderator Console</h1><p id="welcomeRoleText"></p></div>
           <div class="hero-stats" id="adminQuickStats"></div>
         </div>
-
         <div class="tabs">
           <button class="tab-btn active" data-tab="tab-post" type="button">Post / Manage Cards</button>
           <button class="tab-btn" data-tab="tab-dibs" type="button">Dibs &amp; Excel Export</button>
@@ -423,49 +237,22 @@
           <div class="panel">
             <div class="panel-header"><div class="panel-title" id="postFormTitle">Post New Card (Auto-Fill via API)</div></div>
             <div class="filter-grid" style="margin-bottom:14px;">
-              <div class="field" style="grid-column: span 2;">
-                <label for="autoCardSearch">Search Card Name</label>
-                <input type="text" id="autoCardSearch" placeholder="e.g. Sheoldred, the Apocalypse" />
-              </div>
+              <div class="field" style="grid-column: span 2;"><label for="autoCardSearch">Search Card Name</label><input type="text" id="autoCardSearch" placeholder="e.g. Sheoldred, the Apocalypse" /></div>
               <div class="field"><button class="btn btn-secondary" id="autoFillBtn" type="button">Search &amp; Auto-Fill</button></div>
             </div>
             <div id="autoFillResults" class="autofill-grid"></div>
-
             <form id="postCardForm" class="form-stack">
               <input type="hidden" id="editCardId" />
               <div class="filter-grid">
                 <div class="field"><label>Card Name *</label><input type="text" id="pName" required /></div>
                 <div class="field"><label>Card Type</label><input type="text" id="pType" /></div>
-                <div class="field">
-                  <label>Rarity</label>
-                  <select id="pRarity">
-                    <option value="common">Common</option>
-                    <option value="uncommon">Uncommon</option>
-                    <option value="rare">Rare</option>
-                    <option value="mythic">Mythic</option>
-                  </select>
-                </div>
+                <div class="field"><label>Rarity</label><select id="pRarity"><option value="common">Common</option><option value="uncommon">Uncommon</option><option value="rare">Rare</option><option value="mythic">Mythic</option></select></div>
                 <div class="field"><label>Set Code</label><input type="text" id="pSet" /></div>
                 <div class="field"><label>CMC</label><input type="number" id="pCmc" min="0" value="0" /></div>
                 <div class="field"><label>Price (PHP ₱) *</label><input type="number" id="pPrice" min="0" step="0.01" required /></div>
                 <div class="field"><label>Quantity *</label><input type="number" id="pQty" min="1" value="1" required /></div>
-                <div class="field">
-                  <label>Status *</label>
-                  <select id="pStatus">
-                    <option value="Available">Available</option>
-                    <option value="Reserved">Reserved</option>
-                    <option value="Sold">Sold</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label>Condition</label>
-                  <select id="pCondition">
-                    <option value="NM">NM</option>
-                    <option value="LP">LP</option>
-                    <option value="MP">MP</option>
-                    <option value="HP">HP</option>
-                  </select>
-                </div>
+                <div class="field"><label>Status *</label><select id="pStatus"><option value="Available">Available</option><option value="Reserved">Reserved</option><option value="Sold">Sold</option></select></div>
+                <div class="field"><label>Condition</label><select id="pCondition"><option value="NM">NM</option><option value="LP">LP</option><option value="MP">MP</option><option value="HP">HP</option></select></div>
               </div>
               <div class="two-col">
                 <div class="field"><label>Image URL</label><input type="url" id="pImage" /></div>
@@ -477,30 +264,16 @@
               </div>
             </form>
           </div>
-
           <div class="panel">
             <div class="panel-header"><div class="panel-title">Posted Cards Inventory (Listed View)</div></div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Card</th><th>Set</th><th>Price (PHP)</th><th>Qty</th><th>Status</th><th>Actions</th></tr></thead>
-                <tbody id="cardsTableBody"></tbody>
-              </table>
-            </div>
+            <div class="table-wrap"><table><thead><tr><th>Card</th><th>Set</th><th>Price (PHP)</th><th>Qty</th><th>Status</th><th>Actions</th></tr></thead><tbody id="cardsTableBody"></tbody></table></div>
           </div>
         </div>
 
         <div id="tab-dibs" class="tab-content">
           <div class="panel">
-            <div class="panel-header">
-              <div class="panel-title">Dibs / Reserve List</div>
-              <button class="btn btn-gold btn-sm" id="exportExcelBtn" type="button">Export Dibs to Excel (.xlsx)</button>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Date</th><th>Card</th><th>Buyer</th><th>Contact</th><th>Location</th><th>Qty</th><th>Total (PHP)</th><th>Actions</th></tr></thead>
-                <tbody id="dibsTableBody"></tbody>
-              </table>
-            </div>
+            <div class="panel-header"><div class="panel-title">Dibs / Reserve List</div><button class="btn btn-gold btn-sm" id="exportExcelBtn" type="button">Export Dibs to Excel (.xlsx)</button></div>
+            <div class="table-wrap"><table><thead><tr><th>Date</th><th>Card</th><th>Buyer</th><th>Contact</th><th>Location</th><th>Qty</th><th>Total (PHP)</th><th>Actions</th></tr></thead><tbody id="dibsTableBody"></tbody></table></div>
           </div>
         </div>
 
@@ -512,36 +285,16 @@
               <div class="field"><label>Username *</label><input type="text" id="uUsername" required /></div>
               <div class="field"><label>Display Name</label><input type="text" id="uDisplayName" /></div>
               <div class="field"><label>Password *</label><input type="text" id="uPassword" required /></div>
-              <div class="field">
-                <label>Role *</label>
-                <select id="uRole">
-                  <option value="Moderator">Moderator</option>
-                  <option value="Admin">Admin</option>
-                </select>
-              </div>
-              <div class="field-actions">
-                <button type="submit" class="btn btn-gold" id="saveUserBtn">Save User</button>
-                <button type="button" class="btn btn-secondary" id="cancelUserBtn" style="display:none;">Cancel</button>
-              </div>
+              <div class="field"><label>Role *</label><select id="uRole"><option value="Moderator">Moderator</option><option value="Admin">Admin</option></select></div>
+              <div class="field-actions"><button type="submit" class="btn btn-gold" id="saveUserBtn">Save User</button><button type="button" class="btn btn-secondary" id="cancelUserBtn" style="display:none;">Cancel</button></div>
             </form>
           </div>
-          <div class="panel">
-            <div class="panel-header"><div class="panel-title">Staff Accounts</div></div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Username</th><th>Display Name</th><th>Role</th><th>Actions</th></tr></thead>
-                <tbody id="usersTableBody"></tbody>
-              </table>
-            </div>
-          </div>
+          <div class="panel"><div class="panel-header"><div class="panel-title">Staff Accounts</div></div><div class="table-wrap"><table><thead><tr><th>Username</th><th>Display Name</th><th>Role</th><th>Actions</th></tr></thead><tbody id="usersTableBody"></tbody></table></div></div>
         </div>
 
         <div id="tab-health" class="tab-content">
           <div class="panel">
-            <div class="panel-header">
-              <div class="panel-title">System &amp; Cloud Sync Diagnostics</div>
-              <button class="btn btn-secondary btn-sm" id="recheckHealthBtn" type="button">Run Health Check</button>
-            </div>
+            <div class="panel-header"><div class="panel-title">System &amp; Cloud Sync Diagnostics</div><button class="btn btn-secondary btn-sm" id="recheckHealthBtn" type="button">Run Health Check</button></div>
             <div class="health-grid" id="healthGrid"></div>
           </div>
         </div>
@@ -551,20 +304,17 @@
 
   <div class="modal-backdrop" id="dibsModal">
     <div class="modal">
-      <div class="modal-header">
-        <h3 class="modal-title">Claim Dibs / Reserve Card</h3>
-        <button class="modal-close" id="closeDibsModal" type="button">&times;</button>
-      </div>
+      <div class="modal-header"><h3 class="modal-title">Claim Dibs / Reserve Card</h3><button class="modal-close" id="closeDibsModal" type="button">&times;</button></div>
       <div id="dibsCardPreview" style="margin-bottom:12px;font-size:13px;color:var(--text-secondary);"></div>
       <form id="dibsForm" class="form-stack">
         <input type="hidden" id="dibsCardId" />
-        <div class="field"><label>Full Name *</label><input type="text" id="dibsBuyerName" required placeholder="Juan Dela Cruz" /></div>
+        <div class="field"><label>Full Name *</label><input type="text" id="dibsBuyerName" required /></div>
         <div class="two-col">
-          <div class="field"><label>Contact / Mobile No. *</label><input type="text" id="dibsContact" required placeholder="09XX-XXX-XXXX" /></div>
+          <div class="field"><label>Contact / Mobile No. *</label><input type="text" id="dibsContact" required /></div>
           <div class="field"><label>Quantity *</label><input type="number" id="dibsQty" min="1" value="1" required /></div>
         </div>
-        <div class="field"><label>City / Province (PH Shipping) *</label><input type="text" id="dibsLocation" required placeholder="e.g. Pasig City, Metro Manila" /></div>
-        <div class="field"><label>Notes</label><textarea id="dibsNotes" rows="2" placeholder="LBC / J&T / Meetup preference..."></textarea></div>
+        <div class="field"><label>City / Province (PH Shipping) *</label><input type="text" id="dibsLocation" required /></div>
+        <div class="field"><label>Notes</label><textarea id="dibsNotes" rows="2"></textarea></div>
         <button type="submit" class="btn btn-gold">Confirm Dibs</button>
       </form>
     </div>
@@ -572,10 +322,7 @@
 
   <div class="modal-backdrop" id="confirmModal">
     <div class="modal" style="max-width:360px;">
-      <div class="modal-header">
-        <h3 class="modal-title">Confirm Action</h3>
-        <button class="modal-close" id="closeConfirmModal" type="button">&times;</button>
-      </div>
+      <div class="modal-header"><h3 class="modal-title">Confirm Action</h3><button class="modal-close" id="closeConfirmModal" type="button">&times;</button></div>
       <p id="confirmMessage" style="color:var(--text-secondary);margin-bottom:16px;"></p>
       <div style="display:flex;gap:8px;justify-content:flex-end;">
         <button class="btn btn-secondary btn-sm" id="confirmCancelBtn" type="button">Cancel</button>
@@ -586,47 +333,27 @@
 
   <button class="chat-fab" id="chatFab" type="button"><span>💬</span><span>Chat Admin / Mod</span></button>
   <div id="hoverCardPreview" class="hover-card-preview large"><img id="hoverCardPreviewImg" src="" alt="Card Preview" /></div>
-
   <div class="chat-box" id="chatBox">
-    <div class="chat-header">
-      <strong>Marketplace Chatbox</strong>
-      <button class="modal-close" id="chatCloseBtn" type="button">&times;</button>
-    </div>
+    <div class="chat-header"><strong>Marketplace Chatbox</strong><button class="modal-close" id="chatCloseBtn" type="button">&times;</button></div>
     <div class="chat-messages" id="chatMessages"></div>
     <form class="chat-form" id="chatForm">
       <input type="text" id="chatSender" placeholder="Your name / Messenger handle" required maxlength="40" />
-      <div class="chat-form-row">
-        <input type="text" id="chatInput" placeholder="Ask about a card or Dibs..." required maxlength="240" />
-        <button type="submit" class="btn btn-gold btn-sm">Send</button>
-      </div>
+      <div class="chat-form-row"><input type="text" id="chatInput" placeholder="Ask about a card or Dibs..." required maxlength="240" /><button type="submit" class="btn btn-gold btn-sm">Send</button></div>
     </form>
   </div>
-
-  <footer class="site-footer">Dibs Central &bull; Cloud-Synced Real-Time Marketplace</footer>
+  <footer class="site-footer">Dibs Central &bull; Persistent Local + Cloud-Synced Marketplace</footer>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const SESSION_KEY = 'dibscentral_cloud_session_v1';
     const CLIENT_ID_KEY = 'dibscentral_client_id_v1';
+    const LS_KEYS = { CARDS: 'dc_cards_v1', DIBS: 'dc_dibs_v1', USERS: 'dc_users_v1', CHAT: 'dc_chat_v1' };
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'dibs-central-ph';
 
-    // =========================================================================
-    // FIREBASE FIRESTORE CONFIG (Paste your keys here for live cloud sync)
-    // Free tier (Spark Plan): No credit card required for basic usage.
-    // =========================================================================
-    const MANUAL_FIREBASE_CONFIG = {
-      apiKey: "",
-      authDomain: "",
-      projectId: "",
-      storageBucket: "",
-      messagingSenderId: "",
-      appId: ""
-    };
+    const MANUAL_FIREBASE_CONFIG = { apiKey: "", authDomain: "", projectId: "", storageBucket: "", messagingSenderId: "", appId: "" };
 
     const SEED_CARDS = [
       { id: 'c-1', name: 'Black Lotus', type: 'Artifact', rarity: 'mythic', set: 'lea', cmc: 0, oracleText: 'Add three mana.', image: 'https://cards.scryfall.io/normal/front/b/d/bd8fa327-dd41-4737-8f19-2cf5eb1f7cdd.jpg', pricePhp: 150000, quantity: 1, status: 'Reserved', condition: 'LP' },
@@ -634,158 +361,75 @@
       { id: 'c-3', name: 'Lightning Bolt', type: 'Instant', rarity: 'common', set: '2x2', cmc: 1, oracleText: 'Deals 3 damage.', image: 'https://cards.scryfall.io/normal/front/f/2/f29ba16f-c8fb-42fe-aabf-87089cb214a7.jpg', pricePhp: 150, quantity: 3, status: 'Available', condition: 'NM' },
       { id: 'c-4', name: 'Rhystic Study', type: 'Enchantment', rarity: 'rare', set: 'woc', cmc: 3, oracleText: 'Draw a card.', image: 'https://cards.scryfall.io/normal/front/d/6/d6914dba-0d27-4055-ac34-b3ebf5802221.jpg', pricePhp: 2800, quantity: 1, status: 'Available', condition: 'NM' }
     ];
+    const SEED_USERS = [{ id: 'u-master', username: 'masteradmin', password: 'mtgadminaccess', role: 'Admin', displayName: 'Master Admin', protected: true }];
+    const SEED_MESSAGES = [{ id: 'm-1', sender: 'Master Admin', role: 'Admin', text: 'Welcome to Dibs Central! Changes stay saved on refresh.', timestamp: new Date().toISOString() }];
 
-    const SEED_USERS = [
-      { id: 'u-master', username: 'masteradmin', password: 'mtgadminaccess', role: 'Admin', displayName: 'Master Admin', protected: true }
-    ];
+    function readLS(key, fallback) {
+      try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : [...fallback]; } catch { return [...fallback]; }
+    }
+    function writeLS(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+    }
 
-    const SEED_MESSAGES = [
-      { id: 'm-1', sender: 'Master Admin', role: 'Admin', text: 'Welcome to Dibs Central Cloud! Listings & Dibs sync in real time.', timestamp: new Date().toISOString() }
-    ];
-
-    // In-memory cloud state (mirrors Firestore via onSnapshot)
     const state = {
-      cloudReady: false,
-      cloudError: '',
-      authUser: null,
-      db: null,
-      clientId: (() => {
-        let id = sessionStorage.getItem(CLIENT_ID_KEY);
-        if (!id) { id = 'client-' + Math.random().toString(36).slice(2, 10); sessionStorage.setItem(CLIENT_ID_KEY, id); }
-        return id;
-      })(),
-      cards: [...SEED_CARDS],
-      dibs: [],
-      users: [...SEED_USERS],
-      messages: [...SEED_MESSAGES],
+      cloudReady: false, cloudError: '', authUser: null, db: null,
+      clientId: (() => { let id = sessionStorage.getItem(CLIENT_ID_KEY); if (!id) { id = 'client-' + Math.random().toString(36).slice(2, 10); sessionStorage.setItem(CLIENT_ID_KEY, id); } return id; })(),
+      cards: readLS(LS_KEYS.CARDS, SEED_CARDS),
+      dibs: readLS(LS_KEYS.DIBS, []),
+      users: readLS(LS_KEYS.USERS, SEED_USERS),
+      messages: readLS(LS_KEYS.CHAT, SEED_MESSAGES),
       presenceCount: 1
     };
 
     const escapeHtml = (s) => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     const formatPhp = (n) => '₱' + Number(n || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     function toast(msg) {
-      let c = document.querySelector('.toast-container');
-      if (!c) { c = document.createElement('div'); c.className = 'toast-container'; document.body.appendChild(c); }
-      const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg; c.appendChild(el);
-      setTimeout(() => el.remove(), 3200);
+      let c = document.querySelector('.toast-container'); if (!c) { c = document.createElement('div'); c.className = 'toast-container'; document.body.appendChild(c); }
+      const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg; c.appendChild(el); setTimeout(() => el.remove(), 3200);
     }
-
-    function getSession() {
-      try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch { return null; }
-    }
-    function setSession(s) {
-      if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
-      else sessionStorage.removeItem(SESSION_KEY);
-    }
+    function getSession() { try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch { return null; } }
+    function setSession(s) { if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)); else sessionStorage.removeItem(SESSION_KEY); }
     function isStaff() { const s = getSession(); return s && (s.role === 'Admin' || s.role === 'Moderator'); }
     function isAdmin() { const s = getSession(); return s && s.role === 'Admin'; }
-
-    function pubCol(name) {
-      return collection(state.db, 'artifacts', appId, 'public', 'data', name);
-    }
-    function pubDoc(name, id) {
-      return doc(state.db, 'artifacts', appId, 'public', 'data', name, id);
-    }
-
-    function setSyncPill(live, text) {
-      const pill = document.getElementById('syncPill');
-      const label = document.getElementById('syncLabel');
-      pill.className = `sync-pill ${live ? 'live' : 'local'}`;
-      label.textContent = text;
-    }
+    function pubCol(name) { return collection(state.db, 'artifacts', appId, 'public', 'data', name); }
+    function pubDoc(name, id) { return doc(state.db, 'artifacts', appId, 'public', 'data', name, id); }
+    function setSyncPill(live, text) { document.getElementById('syncPill').className = `sync-pill ${live ? 'live' : 'local'}`; document.getElementById('syncLabel').textContent = text; }
 
     async function initCloud() {
-      let firebaseConfig = null;
-      if (MANUAL_FIREBASE_CONFIG && MANUAL_FIREBASE_CONFIG.apiKey && MANUAL_FIREBASE_CONFIG.projectId) {
-        firebaseConfig = MANUAL_FIREBASE_CONFIG;
-      } else if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-        try {
-          firebaseConfig = JSON.parse(__firebase_config);
-        } catch {
-          firebaseConfig = null;
-        }
+      let firebaseConfig = (MANUAL_FIREBASE_CONFIG.apiKey && MANUAL_FIREBASE_CONFIG.projectId) ? MANUAL_FIREBASE_CONFIG : null;
+      if (!firebaseConfig && typeof __firebase_config !== 'undefined' && __firebase_config) {
+        try { firebaseConfig = JSON.parse(__firebase_config); } catch { firebaseConfig = null; }
       }
-
-      if (!firebaseConfig) {
-        setSyncPill(false, 'Local Preview');
-        return;
-      }
+      if (!firebaseConfig) { setSyncPill(false, 'Local Saved'); return; }
       try {
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         state.db = getFirestore(app);
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) await signInWithCustomToken(auth, __initial_auth_token);
+        else await signInAnonymously(auth);
         state.authUser = auth.currentUser;
         if (!state.authUser) return;
+        state.cloudReady = true; setSyncPill(true, 'Cloud Synced');
 
-        state.cloudReady = true;
-        setSyncPill(true, 'Cloud Synced');
-
-        // Seed defaults once if collections are empty
-        const existingCards = await getDocs(pubCol('cards'));
-        if (existingCards.empty) {
-          for (const c of SEED_CARDS) await setDoc(pubDoc('cards', c.id), c);
-        }
-        const existingUsers = await getDocs(pubCol('users'));
-        if (existingUsers.empty) {
-          for (const u of SEED_USERS) await setDoc(pubDoc('users', u.id), u);
-        }
-        const existingMsgs = await getDocs(pubCol('chat'));
-        if (existingMsgs.empty) {
-          for (const m of SEED_MESSAGES) await setDoc(pubDoc('chat', m.id), m);
-        }
-
-        // Real-time listeners with error callbacks
-        onSnapshot(pubCol('cards'), (snap) => {
-          state.cards = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          renderMarketplace();
-          renderAdminAll();
-        }, (err) => { state.cloudError = err.message; setSyncPill(false, 'Sync Error'); });
-
-        onSnapshot(pubCol('dibs'), (snap) => {
-          state.dibs = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-            .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-          renderAdminAll();
-        }, (err) => { state.cloudError = err.message; });
-
-        onSnapshot(pubCol('users'), (snap) => {
-          const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          state.users = list.length ? list : [...SEED_USERS];
-          renderAdminAll();
-        }, (err) => { state.cloudError = err.message; });
-
-        onSnapshot(pubCol('chat'), (snap) => {
-          state.messages = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-            .sort((a, b) => new Date(a.timestamp || 0) - new Date(b.timestamp || 0));
-          refreshChat();
-          renderAdminAll();
-        }, (err) => { state.cloudError = err.message; });
-
-        onSnapshot(pubCol('presence'), (snap) => {
-          const now = Date.now();
-          const active = snap.docs.filter(d => (now - (d.data().lastSeen || 0)) < 45000);
-          state.presenceCount = Math.max(1, active.length);
-          refreshHeaderAuth();
-          renderAdminAll();
-        }, () => {});
-
-        const pingPresence = async () => {
-          if (!state.cloudReady || !state.authUser) return;
-          try {
-            await setDoc(pubDoc('presence', state.clientId), { clientId: state.clientId, lastSeen: Date.now() });
-          } catch {}
+        const seedIfEmpty = async (colName, lsKey, seeds) => {
+          const snap = await getDocs(pubCol(colName));
+          if (snap.empty) {
+            const localData = readLS(lsKey, seeds);
+            for (const item of localData) await setDoc(pubDoc(colName, item.id), item);
+          }
         };
-        await pingPresence();
-        setInterval(pingPresence, 15000);
-      } catch (err) {
-        state.cloudError = err.message || 'Cloud init failed';
-        setSyncPill(false, 'Local Preview');
-      }
+        await seedIfEmpty('cards', LS_KEYS.CARDS, SEED_CARDS);
+        await seedIfEmpty('users', LS_KEYS.USERS, SEED_USERS);
+        await seedIfEmpty('chat', LS_KEYS.CHAT, SEED_MESSAGES);
+
+        onSnapshot(pubCol('cards'), (snap) => { state.cards = snap.docs.map(d => ({ id: d.id, ...d.data() })); writeLS(LS_KEYS.CARDS, state.cards); renderMarketplace(); renderAdminAll(); });
+        onSnapshot(pubCol('dibs'), (snap) => { state.dibs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => new Date(b.createdAt||0)-new Date(a.createdAt||0)); writeLS(LS_KEYS.DIBS, state.dibs); renderAdminAll(); });
+        onSnapshot(pubCol('users'), (snap) => { const list = snap.docs.map(d => ({ id: d.id, ...d.data() })); state.users = list.length ? list : readLS(LS_KEYS.USERS, SEED_USERS); writeLS(LS_KEYS.USERS, state.users); renderAdminAll(); });
+        onSnapshot(pubCol('chat'), (snap) => { state.messages = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => new Date(a.timestamp||0)-new Date(b.timestamp||0)); writeLS(LS_KEYS.CHAT, state.messages); refreshChat(); renderAdminAll(); });
+        onSnapshot(pubCol('presence'), (snap) => { const now = Date.now(); state.presenceCount = Math.max(1, snap.docs.filter(d => (now-(d.data().lastSeen||0))<45000).length); refreshHeaderAuth(); renderAdminAll(); });
+        const ping = async () => { try { await setDoc(pubDoc('presence', state.clientId), { clientId: state.clientId, lastSeen: Date.now() }); } catch {} };
+        await ping(); setInterval(ping, 15000);
+      } catch (err) { state.cloudError = err.message; setSyncPill(false, 'Local Saved'); }
     }
 
     const MTGAPI = {
@@ -793,401 +437,168 @@
         const { name, type, rarity, set, cmc, oracle } = filters;
         try {
           const parts = [];
-          if (name && name.trim()) parts.push(name.trim());
-          if (type && type.trim()) parts.push(`t:${type.trim()}`);
-          if (rarity && rarity.trim()) parts.push(`r:${rarity.trim()}`);
-          if (set && set.trim()) parts.push(`e:${set.trim()}`);
+          if (name?.trim()) parts.push(name.trim()); if (type?.trim()) parts.push(`t:${type.trim()}`);
+          if (rarity?.trim()) parts.push(`r:${rarity.trim()}`); if (set?.trim()) parts.push(`e:${set.trim()}`);
           if (cmc !== '' && cmc !== null && cmc !== undefined) parts.push(`cmc=${cmc}`);
-          if (oracle && oracle.trim()) parts.push(`o:"${oracle.trim()}"`);
-          const q = parts.length ? parts.join(' ') : 'rarity:mythic';
-          const res = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(q)}&unique=cards&order=name`);
+          if (oracle?.trim()) parts.push(`o:"${oracle.trim()}"`);
+          const res = await fetch(`https://api.scryfall.com/cards/search?q=${encodeURIComponent(parts.join(' ') || 'rarity:mythic')}&unique=cards&order=name`);
           if (res.status === 404) return { source: 'Scryfall API', cards: [] };
-          if (!res.ok) throw new Error('Scryfall error');
           const data = await res.json();
-          return {
-            source: 'Scryfall API',
-            cards: (data.data || []).slice(0, 48).map(c => {
-              const face = c.card_faces?.[0] || {};
-              return {
-                name: c.name, type: c.type_line || face.type_line || '',
-                rarity: (c.rarity || 'common').toLowerCase(), set: (c.set || '').toLowerCase(),
-                cmc: c.cmc ?? 0, oracleText: c.oracle_text || face.oracle_text || '',
-                image: c.image_uris?.normal || face.image_uris?.normal || ''
-              };
-            })
-          };
-        } catch {
-          const params = new URLSearchParams();
-          if (name) params.set('name', name);
-          if (type) params.set('types', type);
-          if (rarity) params.set('rarity', rarity);
-          if (set) params.set('set', set);
-          if (cmc !== '') params.set('cmc', cmc);
-          if (oracle) params.set('text', oracle);
-          const res = await fetch(`https://api.magicthegathering.io/v1/cards?${params.toString()}`);
-          const data = await res.json();
-          return {
-            source: 'MTG.io API',
-            cards: (data.cards || []).filter(c => c.imageUrl).map(c => ({
-              name: c.name, type: c.type || '', rarity: (c.rarity || 'common').toLowerCase(),
-              set: (c.set || '').toLowerCase(), cmc: c.cmc ?? 0, oracleText: c.text || '',
-              image: c.imageUrl.replace(/^http:\/\//i, 'https://')
-            }))
-          };
-        }
+          return { source: 'Scryfall API', cards: (data.data || []).slice(0, 48).map(c => { const f = c.card_faces?.[0] || {}; return { name: c.name, type: c.type_line||f.type_line||'', rarity: (c.rarity||'common').toLowerCase(), set: (c.set||'').toLowerCase(), cmc: c.cmc??0, oracleText: c.oracle_text||f.oracle_text||'', image: c.image_uris?.normal||f.image_uris?.normal||'' }; }) };
+        } catch { return { source: 'Offline', cards: [] }; }
       },
-      async checkHealth() {
-        const t = performance.now();
-        try { const r = await fetch('https://api.scryfall.com/cards/named?exact=Sol+Ring'); return { ok: r.ok, ms: Math.round(performance.now() - t) }; }
-        catch { return { ok: false, ms: null }; }
-      }
+      async checkHealth() { const t = performance.now(); try { const r = await fetch('https://api.scryfall.com/cards/named?exact=Sol+Ring'); return { ok: r.ok, ms: Math.round(performance.now()-t) }; } catch { return { ok: false, ms: null }; } }
     };
 
     let pendingConfirm = null;
-    function showConfirm(msg, fn) {
-      document.getElementById('confirmMessage').textContent = msg;
-      pendingConfirm = fn;
-      document.getElementById('confirmModal').classList.add('open');
-    }
-
+    function showConfirm(msg, fn) { confirmMessage.textContent = msg; pendingConfirm = fn; confirmModal.classList.add('open'); }
     function bindHoverPreview(el, url, size = 'large') {
       if (!url) return;
-      const box = document.getElementById('hoverCardPreview');
-      const img = document.getElementById('hoverCardPreviewImg');
-      const move = (e) => {
-        const w = size === 'small' ? 140 : 265, h = Math.round(w * 88 / 63);
-        let x = e.clientX + 18, y = e.clientY - h / 2;
-        if (x + w > window.innerWidth - 12) x = e.clientX - w - 18;
-        if (y < 12) y = 12;
-        box.style.left = x + 'px'; box.style.top = y + 'px';
-      };
+      const box = hoverCardPreview, img = hoverCardPreviewImg;
+      const move = (e) => { const w = size==='small'?140:265, h = Math.round(w*88/63); box.style.left = Math.min(window.innerWidth-w-12, Math.max(12, e.clientX+18))+'px'; box.style.top = Math.min(window.innerHeight-h-12, Math.max(12, e.clientY-h/2))+'px'; };
       el.addEventListener('mouseenter', (e) => { img.src = url; box.className = `hover-card-preview ${size}`; box.style.display = 'block'; move(e); });
-      el.addEventListener('mousemove', move);
-      el.addEventListener('mouseleave', () => { box.style.display = 'none'; });
+      el.addEventListener('mousemove', move); el.addEventListener('mouseleave', () => { box.style.display = 'none'; });
     }
-
     function refreshHeaderAuth() {
       const staff = isStaff(), session = getSession();
-      document.getElementById('navSearchBtn').style.display = staff ? 'inline-flex' : 'none';
-      document.getElementById('viewerPill').style.display = staff ? 'inline-flex' : 'none';
-      document.getElementById('viewerCountValue').textContent = state.presenceCount.toLocaleString();
-      const slot = document.getElementById('headerAuthSlot');
-      if (session) {
-        slot.innerHTML = `<button class="btn btn-gold btn-sm" id="hdrAdminBtn" type="button">Admin Panel</button> <button class="btn btn-secondary btn-sm" id="hdrLogoutBtn" type="button">Logout (${escapeHtml(session.username)})</button>`;
-        document.getElementById('hdrAdminBtn').onclick = () => switchPage('admin');
-        document.getElementById('hdrLogoutBtn').onclick = () => { setSession(null); refreshHeaderAuth(); refreshChat(); syncAdmin(); switchPage('marketplace'); };
-      } else {
-        slot.innerHTML = `<button class="btn btn-secondary btn-sm" id="hdrLoginBtn" type="button">Staff Login</button>`;
-        document.getElementById('hdrLoginBtn').onclick = () => switchPage('admin');
-      }
+      navSearchBtn.style.display = staff ? 'inline-flex' : 'none';
+      viewerPill.style.display = staff ? 'inline-flex' : 'none';
+      viewerCountValue.textContent = state.presenceCount.toLocaleString();
+      headerAuthSlot.innerHTML = session
+        ? `<button class="btn btn-gold btn-sm" id="hdrAdminBtn" type="button">Admin Panel</button> <button class="btn btn-secondary btn-sm" id="hdrLogoutBtn" type="button">Logout (${escapeHtml(session.username)})</button>`
+        : `<button class="btn btn-secondary btn-sm" id="hdrLoginBtn" type="button">Staff Login</button>`;
+      if (session) { hdrAdminBtn.onclick = () => switchPage('admin'); hdrLogoutBtn.onclick = () => { setSession(null); refreshHeaderAuth(); refreshChat(); syncAdmin(); switchPage('marketplace'); }; }
+      else hdrLoginBtn.onclick = () => switchPage('admin');
     }
-
     function switchPage(page) {
-      if (page === 'search' && !isStaff()) { toast('Card Search is for Admin / Moderator only.'); page = 'marketplace'; }
+      if (page === 'search' && !isStaff()) { toast('Admin / Moderator only.'); page = 'marketplace'; }
       document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.nav-link').forEach(b => b.classList.remove('active'));
       document.getElementById(`page-${page}`)?.classList.add('active');
       document.querySelector(`.nav-link[data-page="${page}"]`)?.classList.add('active');
       if (page === 'marketplace') renderMarketplace();
-      if (page === 'search' && isStaff() && !document.getElementById('searchGrid').innerHTML) { document.getElementById('sName').value = 'Dragon'; runAutoSearch(); }
+      if (page === 'search' && isStaff() && !searchGrid.innerHTML) { sName.value = 'Dragon'; runAutoSearch(); }
       if (page === 'admin') syncAdmin();
       refreshHeaderAuth();
     }
-
     function renderMarketplace() {
       const cards = state.cards;
-      document.getElementById('heroStats').innerHTML = `
-        <div class="stat-chip"><div class="num">${cards.length}</div><div class="lbl">Total</div></div>
-        <div class="stat-chip"><div class="num" style="color:var(--status-available);">${cards.filter(c=>c.status==='Available').length}</div><div class="lbl">Available</div></div>
-        <div class="stat-chip"><div class="num" style="color:var(--status-reserved);">${cards.filter(c=>c.status==='Reserved').length}</div><div class="lbl">Reserved</div></div>
-        <div class="stat-chip"><div class="num" style="color:var(--status-sold);">${cards.filter(c=>c.status==='Sold').length}</div><div class="lbl">Sold</div></div>
-      `;
-      const name = mName.value.trim().toLowerCase(), type = mType.value.trim().toLowerCase(), rarity = mRarity.value,
-            set = mSet.value.trim().toLowerCase(), cmc = mCmc.value.trim(), oracle = mOracle.value.trim().toLowerCase(), status = mStatus.value;
-      const filtered = cards.filter(c => (!name || c.name.toLowerCase().includes(name)) && (!type || (c.type||'').toLowerCase().includes(type)) &&
-        (!rarity || c.rarity===rarity) && (!set || (c.set||'').toLowerCase().includes(set)) && (cmc==='' || Number(c.cmc)===Number(cmc)) &&
-        (!oracle || (c.oracleText||'').toLowerCase().includes(oracle)) && (!status || c.status===status));
+      heroStats.innerHTML = `<div class="stat-chip"><div class="num">${cards.length}</div><div class="lbl">Total</div></div><div class="stat-chip"><div class="num" style="color:var(--status-available);">${cards.filter(c=>c.status==='Available').length}</div><div class="lbl">Available</div></div><div class="stat-chip"><div class="num" style="color:var(--status-reserved);">${cards.filter(c=>c.status==='Reserved').length}</div><div class="lbl">Reserved</div></div><div class="stat-chip"><div class="num" style="color:var(--status-sold);">${cards.filter(c=>c.status==='Sold').length}</div><div class="lbl">Sold</div></div>`;
+      const filtered = cards.filter(c => (!mName.value.trim() || c.name.toLowerCase().includes(mName.value.trim().toLowerCase())) && (!mType.value.trim() || (c.type||'').toLowerCase().includes(mType.value.trim().toLowerCase())) && (!mRarity.value || c.rarity===mRarity.value) && (!mSet.value.trim() || (c.set||'').toLowerCase().includes(mSet.value.trim().toLowerCase())) && (mCmc.value==='' || Number(c.cmc)===Number(mCmc.value)) && (!mOracle.value.trim() || (c.oracleText||'').toLowerCase().includes(mOracle.value.trim().toLowerCase())) && (!mStatus.value || c.status===mStatus.value));
       marketResultCount.textContent = `Showing ${filtered.length} of ${cards.length} cards`;
-      marketGrid.innerHTML = filtered.length ? filtered.map(c => `
-        <article class="mtg-card" data-img="${escapeHtml(c.image)}">
-          <div class="card-img-wrap"><img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.name)}" loading="lazy" onerror="this.src='https://placehold.co/315x440/161b26/d4af37?text=MTG'" /><span class="status-badge status-${c.status}">${c.status}</span></div>
-          <div class="card-body">
-            <div class="card-title">${escapeHtml(c.name)}</div>
-            <div class="card-meta"><span>${(c.set||'').toUpperCase()}</span><span class="rarity-tag rarity-${c.rarity}">${c.rarity}</span></div>
-            <div class="card-price-row"><span class="price-php">${formatPhp(c.pricePhp)}</span><span class="qty-text">Qty: ${c.quantity}</span></div>
-            <div class="card-actions"><button class="btn btn-gold btn-sm" type="button" data-dibs="${c.id}" ${c.status!=='Available'?'disabled':''}>${c.status==='Available'?'Dibs':c.status}</button></div>
-          </div>
-        </article>
-      `).join('') : `<div class="empty-state" style="grid-column:1/-1;">No cards match your filters.</div>`;
-
+      marketGrid.innerHTML = filtered.length ? filtered.map(c => `<article class="mtg-card" data-img="${escapeHtml(c.image)}"><div class="card-img-wrap"><img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.name)}" loading="lazy" onerror="this.src='https://placehold.co/315x440/161b26/d4af37?text=MTG'" /><span class="status-badge status-${c.status}">${c.status}</span></div><div class="card-body"><div class="card-title">${escapeHtml(c.name)}</div><div class="card-meta"><span>${(c.set||'').toUpperCase()}</span><span class="rarity-tag rarity-${c.rarity}">${c.rarity}</span></div><div class="card-price-row"><span class="price-php">${formatPhp(c.pricePhp)}</span><span class="qty-text">Qty: ${c.quantity}</span></div><div class="card-actions"><button class="btn btn-gold btn-sm" type="button" data-dibs="${c.id}" ${c.status!=='Available'?'disabled':''}>${c.status==='Available'?'Dibs':c.status}</button></div></div></article>`).join('') : `<div class="empty-state" style="grid-column:1/-1;">No cards match your filters.</div>`;
       marketGrid.querySelectorAll('.mtg-card').forEach(el => bindHoverPreview(el, el.dataset.img, 'large'));
-      marketGrid.querySelectorAll('[data-dibs]').forEach(btn => btn.onclick = () => {
-        const c = state.cards.find(x => x.id === btn.dataset.dibs);
-        if (!c) return;
-        dibsCardId.value = c.id; dibsQty.max = c.quantity || 1;
-        dibsCardPreview.innerHTML = `<strong>${escapeHtml(c.name)}</strong> — <span style="color:var(--gold);">${formatPhp(c.pricePhp)}</span>`;
-        dibsModal.classList.add('open');
-      });
+      marketGrid.querySelectorAll('[data-dibs]').forEach(btn => btn.onclick = () => { const c = state.cards.find(x => x.id === btn.dataset.dibs); if (!c) return; dibsCardId.value = c.id; dibsQty.max = c.quantity||1; dibsCardPreview.innerHTML = `<strong>${escapeHtml(c.name)}</strong> — <span style="color:var(--gold);">${formatPhp(c.pricePhp)}</span>`; dibsModal.classList.add('open'); });
     }
-
     let searchTimer = null;
     async function runAutoSearch() {
       searchStatus.textContent = 'Searching...';
       const res = await MTGAPI.searchCards({ name: sName.value, type: sType.value, rarity: sRarity.value, set: sSet.value, cmc: sCmc.value, oracle: sOracle.value });
-      apiSourceBadge.textContent = res.source;
-      searchStatus.textContent = `Found ${res.cards.length} cards`;
-      searchGrid.innerHTML = res.cards.map(c => `
-        <article class="mtg-card" data-img="${escapeHtml(c.image)}">
-          <div class="card-img-wrap"><img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.name)}" loading="lazy" /></div>
-          <div class="card-body">
-            <div class="card-title">${escapeHtml(c.name)}</div>
-            <div class="card-meta"><span>${c.set.toUpperCase()}</span><span>CMC ${c.cmc}</span></div>
-            <div class="card-actions"><button class="btn btn-gold btn-sm" type="button" data-post="${escapeHtml(c.name)}">Post in Admin</button></div>
-          </div>
-        </article>
-      `).join('');
+      apiSourceBadge.textContent = res.source; searchStatus.textContent = `Found ${res.cards.length} cards`;
+      searchGrid.innerHTML = res.cards.map(c => `<article class="mtg-card" data-img="${escapeHtml(c.image)}"><div class="card-img-wrap"><img src="${escapeHtml(c.image)}" alt="${escapeHtml(c.name)}" loading="lazy" /></div><div class="card-body"><div class="card-title">${escapeHtml(c.name)}</div><div class="card-meta"><span>${c.set.toUpperCase()}</span><span>CMC ${c.cmc}</span></div><div class="card-actions"><button class="btn btn-gold btn-sm" type="button" data-post="${escapeHtml(c.name)}">Post in Admin</button></div></div></article>`).join('');
       searchGrid.querySelectorAll('.mtg-card').forEach(el => bindHoverPreview(el, el.dataset.img, 'large'));
       searchGrid.querySelectorAll('[data-post]').forEach(btn => btn.onclick = () => { switchPage('admin'); autoCardSearch.value = btn.dataset.post; doAutoFill(); });
     }
-
     function syncAdmin() {
       if (!isStaff()) { loginView.style.display = 'block'; dashboardView.style.display = 'none'; return; }
       loginView.style.display = 'none'; dashboardView.style.display = 'block';
-      const s = getSession();
-      welcomeRoleText.textContent = `Signed in as ${s.displayName} (${s.role})`;
-      usersTabBtn.style.display = isAdmin() ? 'inline-block' : 'none';
-      renderAdminAll();
-      runHealth();
+      const s = getSession(); welcomeRoleText.textContent = `Signed in as ${s.displayName} (${s.role})`;
+      usersTabBtn.style.display = isAdmin() ? 'inline-block' : 'none'; renderAdminAll(); runHealth();
     }
-
     function renderAdminAll() {
       const cards = state.cards, dibs = state.dibs, msgs = state.messages;
-      const listed = cards.reduce((a,c) => a + c.pricePhp*c.quantity, 0);
-      const reserved = cards.filter(c=>c.status==='Reserved').reduce((a,c) => a + c.pricePhp*c.quantity, 0);
-      const sold = cards.filter(c=>c.status==='Sold').reduce((a,c) => a + c.pricePhp*c.quantity, 0);
-      adminQuickStats.innerHTML = `
-        <div class="stat-chip"><div class="num">${formatPhp(listed)}</div><div class="lbl">Listed</div></div>
-        <div class="stat-chip"><div class="num" style="color:var(--status-reserved);">${formatPhp(reserved)}</div><div class="lbl">Reserved</div></div>
-        <div class="stat-chip"><div class="num" style="color:var(--status-sold);">${formatPhp(sold)}</div><div class="lbl">Sold</div></div>
-        <div class="stat-chip"><div class="num">${cards.length} / ${dibs.length}</div><div class="lbl">Cards / Dibs</div></div>
-        <div class="stat-chip"><div class="num">${msgs.length}</div><div class="lbl">Chats</div></div>
-        <div class="stat-chip"><div class="num" style="color:var(--status-available);">${state.presenceCount}</div><div class="lbl">Viewers</div></div>
-      `;
-
-      cardsTableBody.innerHTML = cards.map(c => `
-        <tr data-img="${escapeHtml(c.image)}">
-          <td><strong class="inv-card-name">${escapeHtml(c.name)}</strong></td>
-          <td>${(c.set||'').toUpperCase()}</td>
-          <td style="color:var(--gold);font-weight:700;">${formatPhp(c.pricePhp)}</td>
-          <td>${c.quantity}</td>
-          <td><span class="status-badge status-${c.status}" style="position:static;">${c.status}</span></td>
-          <td style="display:flex;gap:6px;">
-            <button class="btn btn-secondary btn-sm" type="button" data-edit="${c.id}">Edit</button>
-            <button class="btn btn-danger btn-sm" type="button" data-del="${c.id}">Delete</button>
-          </td>
-        </tr>
-      `).join('');
+      const listed = cards.reduce((a,c) => a+c.pricePhp*c.quantity, 0), reserved = cards.filter(c=>c.status==='Reserved').reduce((a,c)=>a+c.pricePhp*c.quantity, 0), sold = cards.filter(c=>c.status==='Sold').reduce((a,c)=>a+c.pricePhp*c.quantity, 0);
+      adminQuickStats.innerHTML = `<div class="stat-chip"><div class="num">${formatPhp(listed)}</div><div class="lbl">Listed</div></div><div class="stat-chip"><div class="num" style="color:var(--status-reserved);">${formatPhp(reserved)}</div><div class="lbl">Reserved</div></div><div class="stat-chip"><div class="num" style="color:var(--status-sold);">${formatPhp(sold)}</div><div class="lbl">Sold</div></div><div class="stat-chip"><div class="num">${cards.length} / ${dibs.length}</div><div class="lbl">Cards / Dibs</div></div><div class="stat-chip"><div class="num">${msgs.length}</div><div class="lbl">Chats</div></div><div class="stat-chip"><div class="num" style="color:var(--status-available);">${state.presenceCount}</div><div class="lbl">Viewers</div></div>`;
+      cardsTableBody.innerHTML = cards.map(c => `<tr data-img="${escapeHtml(c.image)}"><td><strong class="inv-card-name">${escapeHtml(c.name)}</strong></td><td>${(c.set||'').toUpperCase()}</td><td style="color:var(--gold);font-weight:700;">${formatPhp(c.pricePhp)}</td><td>${c.quantity}</td><td><span class="status-badge status-${c.status}" style="position:static;">${c.status}</span></td><td style="display:flex;gap:6px;"><button class="btn btn-secondary btn-sm" type="button" data-edit="${c.id}">Edit</button><button class="btn btn-danger btn-sm" type="button" data-del="${c.id}">Delete</button></td></tr>`).join('');
       cardsTableBody.querySelectorAll('tr[data-img]').forEach(tr => bindHoverPreview(tr, tr.dataset.img, 'small'));
-      cardsTableBody.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
-        const c = state.cards.find(x => x.id === b.dataset.edit); if (!c) return;
-        editCardId.value = c.id; pName.value = c.name; pType.value = c.type||''; pRarity.value = c.rarity||'common';
-        pSet.value = c.set||''; pCmc.value = c.cmc||0; pPrice.value = c.pricePhp; pQty.value = c.quantity;
-        pStatus.value = c.status; pCondition.value = c.condition||'NM'; pImage.value = c.image||''; pOracle.value = c.oracleText||'';
-        saveCardBtn.textContent = 'Update Card'; cancelEditCardBtn.style.display = 'inline-flex';
-      });
-      cardsTableBody.querySelectorAll('[data-del]').forEach(b => b.onclick = () => showConfirm('Delete this card?', async () => {
-        const id = b.dataset.del;
-        state.cards = state.cards.filter(x => x.id !== id);
-        if (state.cloudReady && state.authUser) await deleteDoc(pubDoc('cards', id));
-        renderMarketplace(); renderAdminAll(); toast('Deleted.');
-      }));
+      cardsTableBody.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const c = state.cards.find(x => x.id === b.dataset.edit); if (!c) return; editCardId.value=c.id; pName.value=c.name; pType.value=c.type||''; pRarity.value=c.rarity||'common'; pSet.value=c.set||''; pCmc.value=c.cmc||0; pPrice.value=c.pricePhp; pQty.value=c.quantity; pStatus.value=c.status; pCondition.value=c.condition||'NM'; pImage.value=c.image||''; pOracle.value=c.oracleText||''; saveCardBtn.textContent='Update Card'; cancelEditCardBtn.style.display='inline-flex'; });
+      cardsTableBody.querySelectorAll('[data-del]').forEach(b => b.onclick = () => showConfirm('Delete this card?', async () => { const id = b.dataset.del; state.cards = state.cards.filter(x => x.id !== id); writeLS(LS_KEYS.CARDS, state.cards); if (state.cloudReady && state.authUser) await deleteDoc(pubDoc('cards', id)); renderMarketplace(); renderAdminAll(); toast('Deleted.'); }));
 
-      dibsTableBody.innerHTML = dibs.length ? dibs.map(d => `
-        <tr>
-          <td>${new Date(d.createdAt).toLocaleDateString()}</td><td><strong>${escapeHtml(d.cardName)}</strong></td>
-          <td>${escapeHtml(d.buyerName)}</td><td>${escapeHtml(d.contact)}</td>
-          <td>${escapeHtml(d.location)}</td><td>${d.qty}</td>
-          <td style="color:var(--gold);font-weight:700;">${formatPhp(d.totalPhp)}</td>
-          <td><button class="btn btn-danger btn-sm" type="button" data-deld="${d.id}">Remove</button></td>
-        </tr>
-      `).join('') : `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);">No Dibs yet.</td></tr>`;
-      dibsTableBody.querySelectorAll('[data-deld]').forEach(b => b.onclick = () => showConfirm('Delete this Dibs entry?', async () => {
-        const id = b.dataset.deld;
-        state.dibs = state.dibs.filter(x => x.id !== id);
-        if (state.cloudReady && state.authUser) await deleteDoc(pubDoc('dibs', id));
-        renderAdminAll(); toast('Removed.');
-      }));
+      dibsTableBody.innerHTML = dibs.length ? dibs.map(d => `<tr><td>${new Date(d.createdAt).toLocaleDateString()}</td><td><strong>${escapeHtml(d.cardName)}</strong></td><td>${escapeHtml(d.buyerName)}</td><td>${escapeHtml(d.contact)}</td><td>${escapeHtml(d.location)}</td><td>${d.qty}</td><td style="color:var(--gold);font-weight:700;">${formatPhp(d.totalPhp)}</td><td><button class="btn btn-danger btn-sm" type="button" data-deld="${d.id}">Remove</button></td></tr>`).join('') : `<tr><td colspan="8" style="text-align:center;color:var(--text-muted);">No Dibs yet.</td></tr>`;
+      dibsTableBody.querySelectorAll('[data-deld]').forEach(b => b.onclick = () => showConfirm('Delete this Dibs entry?', async () => { const id = b.dataset.deld; state.dibs = state.dibs.filter(x => x.id !== id); writeLS(LS_KEYS.DIBS, state.dibs); if (state.cloudReady && state.authUser) await deleteDoc(pubDoc('dibs', id)); renderAdminAll(); toast('Removed.'); }));
 
       if (isAdmin()) {
-        usersTableBody.innerHTML = state.users.map(u => `
-          <tr>
-            <td><strong>${escapeHtml(u.username)}</strong></td><td>${escapeHtml(u.displayName||'')}</td><td>${u.role}</td>
-            <td style="display:flex;gap:6px;">
-              <button class="btn btn-secondary btn-sm" type="button" data-eu="${u.id}">Edit</button>
-              ${u.protected ? '<span style="font-size:11px;color:var(--text-muted);">Protected</span>' : `<button class="btn btn-danger btn-sm" type="button" data-du="${u.id}">Delete</button>`}
-            </td>
-          </tr>
-        `).join('');
-        usersTableBody.querySelectorAll('[data-eu]').forEach(b => b.onclick = () => {
-          const u = state.users.find(x => x.id === b.dataset.eu); if (!u) return;
-          editUserId.value = u.id; uUsername.value = u.username; uDisplayName.value = u.displayName||''; uPassword.value = u.password; uRole.value = u.role;
-          saveUserBtn.textContent = 'Update User'; cancelUserBtn.style.display = 'inline-flex';
-        });
-        usersTableBody.querySelectorAll('[data-du]').forEach(b => b.onclick = () => showConfirm('Delete this staff user?', async () => {
-          const id = b.dataset.du;
-          state.users = state.users.filter(x => x.id !== id);
-          if (state.cloudReady && state.authUser) await deleteDoc(pubDoc('users', id));
-          renderAdminAll(); toast('User deleted.');
-        }));
+        usersTableBody.innerHTML = state.users.map(u => `<tr><td><strong>${escapeHtml(u.username)}</strong></td><td>${escapeHtml(u.displayName||'')}</td><td>${u.role}</td><td style="display:flex;gap:6px;"><button class="btn btn-secondary btn-sm" type="button" data-eu="${u.id}">Edit</button>${u.protected?'<span style="font-size:11px;color:var(--text-muted);">Protected</span>':`<button class="btn btn-danger btn-sm" type="button" data-du="${u.id}">Delete</button>`}</td></tr>`).join('');
+        usersTableBody.querySelectorAll('[data-eu]').forEach(b => b.onclick = () => { const u = state.users.find(x => x.id === b.dataset.eu); if (!u) return; editUserId.value=u.id; uUsername.value=u.username; uDisplayName.value=u.displayName||''; uPassword.value=u.password; uRole.value=u.role; saveUserBtn.textContent='Update User'; cancelUserBtn.style.display='inline-flex'; });
+        usersTableBody.querySelectorAll('[data-du]').forEach(b => b.onclick = () => showConfirm('Delete this staff user?', async () => { const id = b.dataset.du; state.users = state.users.filter(x => x.id !== id); writeLS(LS_KEYS.USERS, state.users); if (state.cloudReady && state.authUser) await deleteDoc(pubDoc('users', id)); renderAdminAll(); toast('User deleted.'); }));
       }
     }
-
     async function doAutoFill() {
       const q = autoCardSearch.value.trim(); if (!q) return;
       autoFillResults.innerHTML = '<span style="font-size:12px;color:var(--text-secondary);">Searching...</span>';
       const res = await MTGAPI.searchCards({ name: q });
-      autoFillResults.innerHTML = res.cards.slice(0, 8).map((c, i) => `
-        <button type="button" class="autofill-item" data-pick="${i}"><img src="${escapeHtml(c.image)}" alt="" /><span>${escapeHtml(c.name)} (${c.set.toUpperCase()})</span></button>
-      `).join('');
-      autoFillResults.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
-        const c = res.cards[Number(b.dataset.pick)];
-        pName.value = c.name; pType.value = c.type; pRarity.value = ['common','uncommon','rare','mythic'].includes(c.rarity)?c.rarity:'rare';
-        pSet.value = c.set; pCmc.value = c.cmc||0; pImage.value = c.image||''; pOracle.value = c.oracleText||'';
-        autoFillResults.innerHTML = `<span style="font-size:12px;color:var(--status-available);">Auto-filled "${escapeHtml(c.name)}".</span>`;
-      });
+      autoFillResults.innerHTML = res.cards.slice(0, 8).map((c, i) => `<button type="button" class="autofill-item" data-pick="${i}"><img src="${escapeHtml(c.image)}" alt="" /><span>${escapeHtml(c.name)} (${c.set.toUpperCase()})</span></button>`).join('');
+      autoFillResults.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { const c = res.cards[Number(b.dataset.pick)]; pName.value=c.name; pType.value=c.type; pRarity.value=['common','uncommon','rare','mythic'].includes(c.rarity)?c.rarity:'rare'; pSet.value=c.set; pCmc.value=c.cmc||0; pImage.value=c.image||''; pOracle.value=c.oracleText||''; autoFillResults.innerHTML=`<span style="font-size:12px;color:var(--status-available);">Auto-filled "${escapeHtml(c.name)}".</span>`; });
     }
-
     async function runHealth() {
       const h = await MTGAPI.checkHealth();
-      healthGrid.innerHTML = `
-        <div class="health-card"><div class="health-label">Cloud Sync</div><div class="health-value ${state.cloudReady?'health-ok':'health-warn'}">${state.cloudReady?'Connected':'Local Preview'}</div></div>
-        <div class="health-card"><div class="health-label">Scryfall API</div><div class="health-value ${h.ok?'health-ok':'health-warn'}">${h.ok?'Healthy ('+h.ms+' ms)':'Fallback'}</div></div>
-        <div class="health-card"><div class="health-label">Active Viewers</div><div class="health-value" style="color:var(--gold);">${state.presenceCount.toLocaleString()}</div></div>
-        <div class="health-card"><div class="health-label">Cards / Dibs</div><div class="health-value">${state.cards.length} / ${state.dibs.length}</div></div>
-      `;
+      healthGrid.innerHTML = `<div class="health-card"><div class="health-label">Persistence</div><div class="health-value ${state.cloudReady?'health-ok':'health-warn'}">${state.cloudReady?'Firebase Cloud':'LocalStorage Saved'}</div></div><div class="health-card"><div class="health-label">Scryfall API</div><div class="health-value ${h.ok?'health-ok':'health-warn'}">${h.ok?'Healthy ('+h.ms+' ms)':'Offline'}</div></div><div class="health-card"><div class="health-label">Active Viewers</div><div class="health-value" style="color:var(--gold);">${state.presenceCount.toLocaleString()}</div></div><div class="health-card"><div class="health-label">Cards / Dibs</div><div class="health-value">${state.cards.length} / ${state.dibs.length}</div></div>`;
     }
-
     function refreshChat() {
-      const msgs = state.messages, canDel = isStaff();
-      chatMessages.innerHTML = msgs.map(m => `
-        <div class="chat-msg">
-          <div class="chat-msg-head"><span>${escapeHtml(m.sender)}</span><span><span class="chat-msg-time">${new Date(m.timestamp).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span>${canDel?`<button class="chat-msg-del" type="button" data-dm="${m.id}">Delete</button>`:''}</span></div>
-          <div>${escapeHtml(m.text)}</div>
-        </div>
-      `).join('');
+      const canDel = isStaff();
+      chatMessages.innerHTML = state.messages.map(m => `<div class="chat-msg"><div class="chat-msg-head"><span>${escapeHtml(m.sender)}</span><span><span class="chat-msg-time">${new Date(m.timestamp).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span>${canDel?`<button class="chat-msg-del" type="button" data-dm="${m.id}">Delete</button>`:''}</span></div><div>${escapeHtml(m.text)}</div></div>`).join('');
       chatMessages.scrollTop = chatMessages.scrollHeight;
-      chatMessages.querySelectorAll('[data-dm]').forEach(b => b.onclick = async () => {
-        const id = b.dataset.dm;
-        state.messages = state.messages.filter(x => x.id !== id);
-        if (state.cloudReady && state.authUser) await deleteDoc(pubDoc('chat', id));
-        refreshChat();
-      });
+      chatMessages.querySelectorAll('[data-dm]').forEach(b => b.onclick = async () => { const id = b.dataset.dm; state.messages = state.messages.filter(x => x.id !== id); writeLS(LS_KEYS.CHAT, state.messages); if (state.cloudReady && state.authUser) await deleteDoc(pubDoc('chat', id)); refreshChat(); });
     }
 
     document.addEventListener('DOMContentLoaded', async () => {
       refreshHeaderAuth(); renderMarketplace(); refreshChat();
       await initCloud();
-
       brandHomeBtn.onclick = () => switchPage('marketplace');
       document.querySelectorAll('.nav-link').forEach(b => b.onclick = () => switchPage(b.dataset.page));
       ['mName','mType','mRarity','mSet','mCmc','mOracle','mStatus'].forEach(id => { document.getElementById(id).oninput = renderMarketplace; document.getElementById(id).onchange = renderMarketplace; });
       mClearBtn.onclick = () => { ['mName','mType','mRarity','mSet','mCmc','mOracle','mStatus'].forEach(id => document.getElementById(id).value = ''); renderMarketplace(); };
-
       closeDibsModal.onclick = () => dibsModal.classList.remove('open');
       dibsForm.onsubmit = async (e) => {
-        e.preventDefault();
-        const c = state.cards.find(x => x.id === dibsCardId.value); if (!c) return;
+        e.preventDefault(); const c = state.cards.find(x => x.id === dibsCardId.value); if (!c) return;
         const qty = Math.max(1, parseInt(dibsQty.value, 10) || 1);
-        const entry = {
-          id: 'd-' + Date.now(), cardId: c.id, cardName: c.name, pricePhp: c.pricePhp, qty,
-          totalPhp: c.pricePhp * qty, buyerName: dibsBuyerName.value.trim(), contact: dibsContact.value.trim(),
-          location: dibsLocation.value.trim(), notes: dibsNotes.value.trim(), status: 'Reserved', createdAt: new Date().toISOString()
-        };
-        state.dibs.unshift(entry);
-        c.status = 'Reserved';
-        if (state.cloudReady && state.authUser) {
-          await setDoc(pubDoc('dibs', entry.id), entry);
-          await setDoc(pubDoc('cards', c.id), c);
-        }
+        const entry = { id:'d-'+Date.now(), cardId:c.id, cardName:c.name, pricePhp:c.pricePhp, qty, totalPhp:c.pricePhp*qty, buyerName:dibsBuyerName.value.trim(), contact:dibsContact.value.trim(), location:dibsLocation.value.trim(), notes:dibsNotes.value.trim(), status:'Reserved', createdAt:new Date().toISOString() };
+        state.dibs.unshift(entry); c.status = 'Reserved';
+        writeLS(LS_KEYS.DIBS, state.dibs); writeLS(LS_KEYS.CARDS, state.cards);
+        if (state.cloudReady && state.authUser) { await setDoc(pubDoc('dibs', entry.id), entry); await setDoc(pubDoc('cards', c.id), c); }
         dibsModal.classList.remove('open'); dibsForm.reset(); renderMarketplace(); renderAdminAll(); toast('Dibs confirmed!');
       };
-
       const closeConf = () => { confirmModal.classList.remove('open'); pendingConfirm = null; };
       closeConfirmModal.onclick = confirmCancelBtn.onclick = closeConf;
       confirmOkBtn.onclick = async () => { if (pendingConfirm) await pendingConfirm(); closeConf(); };
-
-      ['sName','sType','sRarity','sSet','sCmc','sOracle'].forEach(id => {
-        document.getElementById(id).oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(runAutoSearch, 450); };
-        document.getElementById(id).onchange = runAutoSearch;
-      });
-      sSearchBtn.onclick = runAutoSearch;
-      sClearBtn.onclick = () => { ['sName','sType','sRarity','sSet','sCmc','sOracle'].forEach(id => document.getElementById(id).value = ''); searchGrid.innerHTML = ''; };
-
-      document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => {
-        document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
-        document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));
-        b.classList.add('active'); document.getElementById(b.dataset.tab).classList.add('active');
-        if (b.dataset.tab === 'tab-health') runHealth();
-      });
-
+      ['sName','sType','sRarity','sSet','sCmc','sOracle'].forEach(id => { document.getElementById(id).oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(runAutoSearch, 450); }; document.getElementById(id).onchange = runAutoSearch; });
+      sSearchBtn.onclick = runAutoSearch; sClearBtn.onclick = () => { ['sName','sType','sRarity','sSet','sCmc','sOracle'].forEach(id => document.getElementById(id).value = ''); searchGrid.innerHTML = ''; };
+      document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => { document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active')); document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active')); b.classList.add('active'); document.getElementById(b.dataset.tab).classList.add('active'); if (b.dataset.tab === 'tab-health') runHealth(); });
       loginForm.onsubmit = (e) => {
-        e.preventDefault();
-        const u = state.users.find(x => x.username.toLowerCase() === loginUser.value.trim().toLowerCase() && x.password === loginPass.value);
+        e.preventDefault(); const u = state.users.find(x => x.username.toLowerCase() === loginUser.value.trim().toLowerCase() && x.password === loginPass.value);
         if (!u) { loginError.style.display = 'block'; return; }
-        loginError.style.display = 'none';
-        setSession({ id: u.id, username: u.username, role: u.role, displayName: u.displayName || u.username });
-        chatSender.value = u.displayName || u.username;
-        refreshHeaderAuth(); refreshChat(); syncAdmin(); toast(`Welcome, ${u.displayName || u.username}!`);
+        loginError.style.display = 'none'; setSession({ id:u.id, username:u.username, role:u.role, displayName:u.displayName||u.username });
+        chatSender.value = u.displayName || u.username; refreshHeaderAuth(); refreshChat(); syncAdmin(); toast(`Welcome, ${u.displayName||u.username}!`);
       };
-
       autoFillBtn.onclick = doAutoFill;
       postCardForm.onsubmit = async (e) => {
-        e.preventDefault();
-        const s = getSession();
-        const id = editCardId.value || ('c-' + Date.now());
-        const payload = {
-          id, name: pName.value.trim(), type: pType.value.trim(), rarity: pRarity.value, set: pSet.value.trim().toLowerCase(),
-          cmc: Number(pCmc.value)||0, pricePhp: Number(pPrice.value)||0, quantity: Math.max(1, parseInt(pQty.value,10)||1),
-          status: pStatus.value, condition: pCondition.value, image: pImage.value.trim(), oracleText: pOracle.value.trim(), postedBy: s?.username||'admin'
-        };
+        e.preventDefault(); const s = getSession(), id = editCardId.value || ('c-' + Date.now());
+        const payload = { id, name:pName.value.trim(), type:pType.value.trim(), rarity:pRarity.value, set:pSet.value.trim().toLowerCase(), cmc:Number(pCmc.value)||0, pricePhp:Number(pPrice.value)||0, quantity:Math.max(1,parseInt(pQty.value,10)||1), status:pStatus.value, condition:pCondition.value, image:pImage.value.trim(), oracleText:pOracle.value.trim(), postedBy:s?.username||'admin' };
         const idx = state.cards.findIndex(x => x.id === id);
-        if (idx !== -1) state.cards[idx] = { ...state.cards[idx], ...payload };
-        else state.cards.unshift(payload);
+        if (idx !== -1) state.cards[idx] = { ...state.cards[idx], ...payload }; else state.cards.unshift(payload);
+        writeLS(LS_KEYS.CARDS, state.cards);
         if (state.cloudReady && state.authUser) await setDoc(pubDoc('cards', id), payload);
-        postCardForm.reset(); editCardId.value=''; saveCardBtn.textContent='Post Card'; cancelEditCardBtn.style.display='none';
-        renderMarketplace(); renderAdminAll(); toast('Saved!');
+        postCardForm.reset(); editCardId.value=''; saveCardBtn.textContent='Post Card'; cancelEditCardBtn.style.display='none'; renderMarketplace(); renderAdminAll(); toast('Saved!');
       };
       cancelEditCardBtn.onclick = () => { postCardForm.reset(); editCardId.value=''; saveCardBtn.textContent='Post Card'; cancelEditCardBtn.style.display='none'; };
-
-      exportExcelBtn.onclick = () => {
-        if (!state.dibs.length) { toast('No Dibs to export.'); return; }
-        const ws = XLSX.utils.json_to_sheet(state.dibs); const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, 'Dibs List');
-        XLSX.writeFile(wb, `DibsCentral-${new Date().toISOString().slice(0,10)}.xlsx`);
-      };
+      exportExcelBtn.onclick = () => { if (!state.dibs.length) { toast('No Dibs to export.'); return; } const ws = XLSX.utils.json_to_sheet(state.dibs); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Dibs List'); XLSX.writeFile(wb, `DibsCentral-${new Date().toISOString().slice(0,10)}.xlsx`); };
       recheckHealthBtn.onclick = runHealth;
-
       userForm.onsubmit = async (e) => {
-        e.preventDefault();
-        const id = editUserId.value || ('u-' + Date.now());
-        const payload = {
-          id, username: uUsername.value.trim(), displayName: uDisplayName.value.trim()||uUsername.value.trim(),
-          password: uPassword.value, role: uRole.value, protected: false
-        };
+        e.preventDefault(); const id = editUserId.value || ('u-' + Date.now());
+        const payload = { id, username:uUsername.value.trim(), displayName:uDisplayName.value.trim()||uUsername.value.trim(), password:uPassword.value, role:uRole.value, protected:false };
         const idx = state.users.findIndex(x => x.id === id);
-        if (idx !== -1) state.users[idx] = { ...state.users[idx], ...payload };
-        else state.users.push(payload);
+        if (idx !== -1) state.users[idx] = { ...state.users[idx], ...payload }; else state.users.push(payload);
+        writeLS(LS_KEYS.USERS, state.users);
         if (state.cloudReady && state.authUser) await setDoc(pubDoc('users', id), payload);
         userForm.reset(); editUserId.value=''; saveUserBtn.textContent='Save User'; cancelUserBtn.style.display='none'; renderAdminAll(); toast('User saved!');
       };
       cancelUserBtn.onclick = () => { userForm.reset(); editUserId.value=''; saveUserBtn.textContent='Save User'; cancelUserBtn.style.display='none'; };
-
       chatFab.onclick = () => { chatBox.classList.toggle('open'); refreshChat(); };
       chatCloseBtn.onclick = () => chatBox.classList.remove('open');
       chatForm.onsubmit = async (e) => {
         e.preventDefault(); const s = getSession();
         const msg = { id:'m-'+Date.now(), sender:chatSender.value.trim(), role:s?.role||'Buyer', text:chatInput.value.trim(), timestamp:new Date().toISOString() };
-        state.messages.push(msg);
+        state.messages.push(msg); writeLS(LS_KEYS.CHAT, state.messages);
         if (state.cloudReady && state.authUser) await setDoc(pubDoc('chat', msg.id), msg);
         chatInput.value = ''; refreshChat(); renderAdminAll();
       };
